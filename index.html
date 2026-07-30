@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hot Stock Portfolio Analysis | Phân Tích Danh Mục Đầu Tư</title>
+    <meta name="description" content="Phân tích chuyên sâu danh mục đầu tư Hot Stock - Biểu đồ tương tác, hiệu suất real-time">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loader-content">
+            <div class="pulse-ring"></div>
+            <div class="loader-icon">📊</div>
+            <p class="loader-text">Đang tải dữ liệu danh mục...</p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="header" id="header">
+        <div class="container">
+            <div class="header-inner">
+                <div class="brand">
+                    <div class="brand-icon">
+                        <span class="brand-icon-inner">HS</span>
+                    </div>
+                    <div class="brand-text">
+                        <h1 class="brand-title">Hot Stock Analytics</h1>
+                        <p class="brand-subtitle">Phân tích danh mục đầu tư chuyên sâu</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle" id="theme-toggle" title="Chuyển đổi giao diện Sáng/Tối">
+                        <span class="theme-icon">🌙</span>
+                    </button>
+                    <div class="live-badge" id="live-badge">
+                        <span class="live-dot"></span>
+                        <span>LIVE DATA</span>
+                    </div>
+                    <div class="last-update" id="last-update">
+                        Cập nhật: --
+                    </div>
+                    <button class="btn-refresh" id="btn-refresh" title="Làm mới dữ liệu">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <polyline points="1 20 1 14 7 14"></polyline>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- Tab Navigation -->
+            <nav class="tab-nav" id="tab-nav">
+                <button class="tab-btn active" data-tab="tab-analysis" id="tab-btn-analysis">
+                    <span class="tab-icon">📊</span>
+                    Phân tích danh mục
+                    <span class="tab-count" id="tab-count-analysis">--</span>
+                </button>
+                <button class="tab-btn" data-tab="tab-advisory" id="tab-btn-advisory">
+                    <span class="tab-icon">🔥</span>
+                    Tư vấn HOT STOCK
+                    <span class="tab-count" id="tab-count-advisory">--</span>
+                </button>
+            </nav>
+
+            <!-- ========== TAB 1: Portfolio Analysis (existing) ========== -->
+            <div class="tab-content active" id="tab-analysis">
+                <!-- KPI Summary Cards -->
+                <section class="kpi-section" id="kpi-section">
+                    <div class="kpi-grid">
+                        <div class="kpi-card kpi-portfolio" id="kpi-total-stocks">
+                            <div class="kpi-icon">🏦</div>
+                            <div class="kpi-info">
+                                <span class="kpi-label">Tổng mã CP</span>
+                                <span class="kpi-value" id="val-total-stocks">--</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card kpi-avg-return" id="kpi-avg-return">
+                            <div class="kpi-icon">📉</div>
+                            <div class="kpi-info">
+                                <span class="kpi-label">Hiệu suất TB</span>
+                                <span class="kpi-value" id="val-avg-return">--</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card kpi-vnindex" id="kpi-vnindex">
+                            <div class="kpi-icon">📈</div>
+                            <div class="kpi-info">
+                                <span class="kpi-label">VNINDEX</span>
+                                <span class="kpi-value" id="val-vnindex">--</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card kpi-vnindex-change" id="kpi-vnindex-change">
+                            <div class="kpi-icon">🔄</div>
+                            <div class="kpi-info">
+                                <span class="kpi-label">Biến động VNI</span>
+                                <span class="kpi-value" id="val-vnindex-change">--</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card kpi-profit" id="kpi-profit-count">
+                            <div class="kpi-icon">✅</div>
+                            <div class="kpi-info">
+                                <span class="kpi-label">Có lãi</span>
+                                <span class="kpi-value" id="val-profit-count">--</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card kpi-loss" id="kpi-loss-count">
+                            <div class="kpi-icon">❌</div>
+                            <div class="kpi-info">
+                                <span class="kpi-label">Thua lỗ</span>
+                                <span class="kpi-value" id="val-loss-count">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Charts Row 1 -->
+                <section class="charts-section">
+                    <div class="charts-grid-2">
+                        <div class="chart-card" id="card-profit-chart">
+                            <div class="chart-header">
+                                <h2 class="chart-title">
+                                    <span class="chart-icon">📊</span>
+                                    Lợi nhuận từng mã cổ phiếu
+                                </h2>
+                                <span class="chart-badge">So với giá mua</span>
+                            </div>
+                            <div class="chart-body">
+                                <canvas id="chart-profit"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card" id="card-sector-chart">
+                            <div class="chart-header">
+                                <h2 class="chart-title">
+                                    <span class="chart-icon">🏭</span>
+                                    Phân bổ theo ngành
+                                </h2>
+                                <span class="chart-badge">Tỷ trọng</span>
+                            </div>
+                            <div class="chart-body">
+                                <canvas id="chart-sector"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Charts Row 2 -->
+                <section class="charts-section">
+                    <div class="charts-grid-2">
+                        <div class="chart-card" id="card-price-comparison">
+                            <div class="chart-header">
+                                <h2 class="chart-title">
+                                    <span class="chart-icon">💹</span>
+                                    So sánh Giá mua vs Giá hiện tại vs Giá mục tiêu
+                                </h2>
+                                <span class="chart-badge">Grouped Bar</span>
+                            </div>
+                            <div class="chart-body">
+                                <canvas id="chart-price-compare"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card" id="card-risk-reward">
+                            <div class="chart-header">
+                                <h2 class="chart-title">
+                                    <span class="chart-icon">⚖️</span>
+                                    Phân tích Rủi ro / Lợi nhuận kỳ vọng
+                                </h2>
+                                <span class="chart-badge">Bubble Chart</span>
+                            </div>
+                            <div class="chart-body">
+                                <canvas id="chart-risk-reward"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Charts Row 3 -->
+                <section class="charts-section">
+                    <div class="charts-grid-2">
+                        <div class="chart-card" id="card-holding-days">
+                            <div class="chart-header">
+                                <h2 class="chart-title">
+                                    <span class="chart-icon">📅</span>
+                                    Số ngày nắm giữ &amp; Hiệu suất
+                                </h2>
+                                <span class="chart-badge">Scatter Plot</span>
+                            </div>
+                            <div class="chart-body">
+                                <canvas id="chart-holding-days"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card" id="card-waterfall">
+                            <div class="chart-header">
+                                <h2 class="chart-title">
+                                    <span class="chart-icon">🌊</span>
+                                    Biến động giá so với ngưỡng cắt lỗ
+                                </h2>
+                                <span class="chart-badge">Stacked</span>
+                            </div>
+                            <div class="chart-body">
+                                <canvas id="chart-waterfall"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Charts Row 4: Radar -->
+                <section class="charts-section">
+                    <div class="charts-grid-2">
+                        <div class="chart-card" id="card-radar">
+                            <div class="chart-header">
+                                <h2 class="chart-title">
+                                    <span class="chart-icon">🎯</span>
+                                    Radar đa chiều từng cổ phiếu
+                                </h2>
+                                <span class="chart-badge">Radar Chart</span>
+                            </div>
+                            <div class="chart-body chart-body-square">
+                                <canvas id="chart-radar"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card" id="card-status-pie">
+                            <div class="chart-header">
+                                <h2 class="chart-title">
+                                    <span class="chart-icon">🟢</span>
+                                    Trạng thái danh mục
+                                </h2>
+                                <span class="chart-badge">Doughnut</span>
+                            </div>
+                            <div class="chart-body chart-body-square">
+                                <canvas id="chart-status"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Data Table -->
+                <section class="table-section" id="table-section">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h2 class="chart-title">
+                                <span class="chart-icon">📋</span>
+                                Chi tiết Danh mục Hot Stock
+                            </h2>
+                            <div class="table-controls">
+                                <button class="btn-sort active" data-sort="ticker" id="sort-ticker">Mã CP</button>
+                                <button class="btn-sort" data-sort="profit" id="sort-profit">Lợi nhuận</button>
+                                <button class="btn-sort" data-sort="days" id="sort-days">Ngày giữ</button>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table class="data-table" id="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Mã CP</th>
+                                        <th>Ngành</th>
+                                        <th>Ngày KN</th>
+                                        <th>Số ngày giữ</th>
+                                        <th>Giá mua TB</th>
+                                        <th>Giá hiện tại</th>
+                                        <th>Lợi nhuận</th>
+                                        <th>Giá mục tiêu</th>
+                                        <th>LN kỳ vọng</th>
+                                        <th>Giá cắt lỗ</th>
+                                        <th>Trạng thái</th>
+                                        <th>% Daily</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-body">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Footer Insight -->
+                <section class="insight-section" id="insight-section">
+                    <div class="chart-card insight-card">
+                        <div class="chart-header">
+                            <h2 class="chart-title">
+                                <span class="chart-icon">💡</span>
+                                Nhận xét tổng quan danh mục
+                            </h2>
+                        </div>
+                        <div class="insight-body" id="insight-body">
+                            <!-- Generated dynamically -->
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ========== TAB 2: HOT STOCK Advisory ========== -->
+            <div class="tab-content" id="tab-advisory">
+                <!-- Advisory Header -->
+                <div class="advisory-header">
+                    <div class="advisory-title">
+                        <span style="font-size:28px">🔥</span>
+                        <h2>Danh mục Tư vấn Trực tuyến HOT STOCK</h2>
+                    </div>
+                    <div class="advisory-date" id="advisory-date">
+                        Cập nhật: --
+                    </div>
+                </div>
+
+                <!-- Advisory KPI Summary -->
+                <div class="adv-kpi-row" id="adv-kpi-row">
+                    <div class="adv-kpi-card">
+                        <div class="adv-kpi-icon">🟢</div>
+                        <div class="adv-kpi-value" id="adv-buy-count">--</div>
+                        <div class="adv-kpi-label">Nắm giữ / Mua</div>
+                    </div>
+                    <div class="adv-kpi-card">
+                        <div class="adv-kpi-icon">🟡</div>
+                        <div class="adv-kpi-value" id="adv-hold-count">--</div>
+                        <div class="adv-kpi-label">Theo dõi</div>
+                    </div>
+                    <div class="adv-kpi-card">
+                        <div class="adv-kpi-icon">🔴</div>
+                        <div class="adv-kpi-value" id="adv-sell-count">--</div>
+                        <div class="adv-kpi-label">Cân nhắc bán / Bán</div>
+                    </div>
+                    <div class="adv-kpi-card">
+                        <div class="adv-kpi-icon">📈</div>
+                        <div class="adv-kpi-value" id="adv-total-count">--</div>
+                        <div class="adv-kpi-label">Tổng mã theo dõi</div>
+                    </div>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="filter-bar" id="filter-bar">
+                    <div class="filter-group">
+                        <label>Lọc:</label>
+                        <button class="filter-btn active" data-filter="all" id="filter-all">Tất cả</button>
+                        <button class="filter-btn" data-filter="buy" id="filter-buy">🟢 Nắm giữ</button>
+                        <button class="filter-btn" data-filter="sell" id="filter-sell">🔴 Bán</button>
+                        <button class="filter-btn" data-filter="up" id="filter-up">📈 Tăng giá</button>
+                        <button class="filter-btn" data-filter="down" id="filter-down">📉 Giảm giá</button>
+                    </div>
+                    
+                    <div class="filter-controls-right">
+                        <select id="sort-advisory" class="sort-select">
+                            <option value="default">Sắp xếp: Mặc định</option>
+                            <option value="profit-desc">Lợi nhuận kỳ vọng: Cao - Thấp</option>
+                            <option value="profit-asc">Lợi nhuận kỳ vọng: Thấp - Cao</option>
+                            <option value="price-desc">Giá hiện tại: Cao - Thấp</option>
+                            <option value="ticker-asc">Mã CP: A - Z</option>
+                        </select>
+
+                        <div class="search-box">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <path d="m21 21-4.3-4.3"></path>
+                            </svg>
+                            <input type="text" id="search-input" placeholder="Tìm mã CP, ngành...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stock Cards Grid -->
+                <div class="stock-grid" id="stock-grid">
+                    <!-- Generated dynamically -->
+                </div>
+
+                <!-- No results -->
+                <div class="no-results" id="no-results" style="display:none">
+                    <div class="no-results-icon">🔍</div>
+                    <div class="no-results-text">Không tìm thấy cổ phiếu phù hợp</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Stock Detail Modal -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <div class="modal-header-left">
+                    <span class="modal-ticker" id="modal-ticker">--</span>
+                    <span class="modal-sector" id="modal-sector">--</span>
+                </div>
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-kpi-row" id="modal-kpi-row">
+                    <!-- Generated dynamically -->
+                </div>
+                <div class="modal-analysis">
+                    <div class="modal-analysis-title">
+                        <span>📝</span> Phân tích & Khuyến nghị chi tiết
+                    </div>
+                    <div class="modal-analysis-content" id="modal-analysis-content">
+                        <!-- Generated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>Hot Stock Analytics Dashboard &copy; 2026 &mdash; Dữ liệu được cập nhật từ Google Sheets</p>
+        </div>
+    </footer>
+
+    <!-- Scroll to Top Button -->
+    <button class="scroll-top-btn" id="scroll-top-btn" title="Lên đầu trang">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script src="app.js"></script>
+</body>
+</html>
