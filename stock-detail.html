@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">Chi tiết cổ phiếu | Stock Analytics Pro</title>
+    <meta name="description" content="Phân tích chuyên sâu cổ phiếu - biểu đồ nến, KPI và luận điểm đầu tư">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- ECharts for Candlestick -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- Chart.js for supplementary charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="index.css">
+    <style>
+        /* ===== Stock Detail Page Specific Styles ===== */
+        .detail-page { min-height: 100vh; background: var(--bg-primary); }
+
+        .detail-hero {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            padding: 28px 0 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        .detail-hero::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23fff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        .detail-hero-content {
+            position: relative; z-index: 1;
+        }
+        .btn-back {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 18px; border-radius: 10px;
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+            color: white; font-size: 13px; font-weight: 600;
+            font-family: var(--font-main); cursor: pointer;
+            text-decoration: none;
+            transition: 0.3s; margin-bottom: 20px; backdrop-filter: blur(8px);
+        }
+        .btn-back:hover { background: rgba(255,255,255,0.25); }
+
+        .detail-header-row {
+            display: flex; align-items: flex-start;
+            justify-content: space-between; gap: 20px; flex-wrap: wrap;
+        }
+        .detail-ticker-group { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .detail-ticker {
+            font-family: var(--font-mono); font-size: 48px; font-weight: 900;
+            color: white; letter-spacing: -2px; line-height: 1;
+        }
+        .detail-sector-badge {
+            font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.9);
+            background: rgba(255,255,255,0.2); padding: 6px 16px;
+            border-radius: 20px; border: 1px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(4px);
+        }
+        .detail-rec-badge-large {
+            padding: 10px 22px; border-radius: 14px; font-size: 14px; font-weight: 800;
+            letter-spacing: 0.5px; backdrop-filter: blur(8px);
+        }
+        .detail-price-live {
+            text-align: right; color: white;
+        }
+        .detail-price-live .price-main {
+            font-family: var(--font-mono); font-size: 36px; font-weight: 900;
+            line-height: 1.1; display: block;
+        }
+        .detail-price-live .price-change {
+            font-size: 14px; font-weight: 700; display: flex;
+            align-items: center; gap: 6px; justify-content: flex-end; margin-top: 4px;
+        }
+        .price-change.up { color: #34d399; }
+        .price-change.down { color: #f87171; }
+        .price-source { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 6px; }
+
+        /* KPI Grid */
+        .detail-kpi-grid {
+            display: grid; grid-template-columns: repeat(6, 1fr);
+            gap: 12px; margin: -28px 0 24px;
+            position: relative; z-index: 2;
+        }
+        .detail-kpi-card {
+            background: var(--bg-card); border-radius: 14px;
+            border: 1px solid var(--border-color); padding: 16px;
+            text-align: center; transition: var(--transition);
+            box-shadow: var(--shadow-md);
+        }
+        .detail-kpi-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-xl); }
+        .dkpi-label { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; display: block; margin-bottom: 6px; }
+        .dkpi-value { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--text-primary); display: block; }
+        .dkpi-value.profit { color: var(--color-profit); }
+        .dkpi-value.loss { color: var(--color-loss); }
+
+        /* Candlestick Chart */
+        .chart-section { background: var(--bg-card); border-radius: 18px; border: 1px solid var(--border-color); overflow: hidden; margin-bottom: 20px; }
+        .chart-section-header { padding: 18px 24px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); }
+        .chart-section-title { font-size: 15px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+        .chart-period-btns { display: flex; gap: 4px; }
+        .period-btn { padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: 11px; font-weight: 700; cursor: pointer; font-family: var(--font-main); transition: 0.2s; }
+        .period-btn.active, .period-btn:hover { background: var(--accent-primary); color: white; border-color: var(--accent-primary); }
+        #candlestick-chart { width: 100%; height: 380px; }
+
+        /* Volume Chart */
+        #volume-chart-canvas { width: 100% !important; height: 100px !important; }
+
+        /* Analysis Section */
+        .analysis-section { background: var(--bg-card); border-radius: 18px; border: 1px solid var(--border-color); padding: 24px; margin-bottom: 20px; }
+        .analysis-title { font-size: 16px; font-weight: 800; color: var(--text-primary); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .analysis-content p { font-size: 14px; line-height: 1.9; color: var(--text-secondary); margin-bottom: 12px; }
+        .analysis-content p:last-child { margin-bottom: 0; }
+        .analysis-content strong { color: var(--accent-primary); font-weight: 700; }
+
+        /* Price Levels Visual */
+        .price-levels { background: var(--bg-card); border-radius: 18px; border: 1px solid var(--border-color); padding: 24px; margin-bottom: 20px; }
+        .price-levels-title { font-size: 15px; font-weight: 800; color: var(--text-primary); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+        .price-level-bar { position: relative; height: 40px; background: var(--bg-secondary); border-radius: 10px; margin-bottom: 12px; overflow: visible; }
+        .price-level-fill { height: 100%; border-radius: 10px; display: flex; align-items: center; padding: 0 14px; font-size: 12px; font-weight: 700; color: white; position: relative; transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .price-level-label { position: absolute; right: -110px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+        .price-level-price { position: absolute; left: 14px; font-family: var(--font-mono); font-size: 13px; font-weight: 800; }
+
+        /* Action buttons */
+        .detail-actions { display: flex; gap: 12px; margin-top: 6px; }
+        .btn-watchlist-detail { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 12px; border: 2px solid var(--accent-primary); background: transparent; color: var(--accent-primary); font-family: var(--font-main); font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .btn-watchlist-detail:hover, .btn-watchlist-detail.active { background: var(--accent-primary); color: white; }
+        .btn-alert-detail { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 12px; border: 2px solid var(--color-warning); background: transparent; color: var(--color-warning); font-family: var(--font-main); font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .btn-alert-detail:hover { background: var(--color-warning); color: white; }
+
+        /* Loading overlay */
+        .detail-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px; color: var(--text-muted); }
+        .detail-loading-spinner { width: 40px; height: 40px; border: 3px solid var(--border-color); border-top-color: var(--accent-primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 12px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Stats Table */
+        .stats-table { width: 100%; border-collapse: collapse; }
+        .stats-table tr:not(:last-child) td { border-bottom: 1px solid var(--border-color); }
+        .stats-table td { padding: 11px 0; font-size: 13px; }
+        .stats-table td:first-child { color: var(--text-muted); font-weight: 600; }
+        .stats-table td:last-child { text-align: right; color: var(--text-primary); font-family: var(--font-mono); font-weight: 700; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .detail-kpi-grid { grid-template-columns: repeat(3, 1fr); margin-top: -20px; }
+            .detail-ticker { font-size: 36px; }
+        }
+        @media (max-width: 600px) {
+            .detail-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .detail-ticker { font-size: 28px; }
+            .detail-price-live .price-main { font-size: 26px; }
+        }
+    </style>
+</head>
+<body class="detail-page">
+    <!-- Loading -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loader-content">
+            <div class="pulse-ring"></div>
+            <div class="loader-icon">📊</div>
+            <p class="loader-text" id="loader-text">Đang tải dữ liệu...</p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="header" id="header">
+        <div class="container">
+            <div class="header-inner">
+                <div class="brand">
+                    <div class="brand-icon"><span class="brand-icon-inner">SA</span></div>
+                    <div class="brand-text">
+                        <h1 class="brand-title">Stock Analytics Pro</h1>
+                        <p class="brand-subtitle">Chi tiết cổ phiếu</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle" id="theme-toggle"><span class="theme-icon">🌙</span></button>
+                    <div class="live-badge"><span class="live-dot"></span><span>LIVE DATA</span></div>
+                    <div class="last-update" id="last-update">--</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <div class="detail-hero">
+        <div class="container">
+            <div class="detail-hero-content">
+                <a href="index.html" class="btn-back">← Quay lại danh sách</a>
+                <div class="detail-header-row">
+                    <div>
+                        <div class="detail-ticker-group">
+                            <span class="detail-ticker" id="detail-ticker">--</span>
+                            <span class="detail-sector-badge" id="detail-sector">--</span>
+                            <span class="detail-rec-badge-large" id="detail-rec-badge">--</span>
+                        </div>
+                        <div class="detail-actions" style="margin-top:16px;">
+                            <button class="btn-watchlist-detail" id="btn-watchlist-detail">⭐ Thêm vào Yêu thích</button>
+                            <button class="btn-alert-detail" id="btn-alert-detail">🔔 Đặt cảnh báo giá</button>
+                        </div>
+                    </div>
+                    <div class="detail-price-live">
+                        <span class="price-main" id="live-price">--</span>
+                        <div class="price-change" id="price-change-row">
+                            <span id="price-change-val">--</span>
+                            <span id="price-change-pct">--</span>
+                        </div>
+                        <div class="price-source" id="price-source">Nguồn: TCBS · HoSE/HNX</div>
+                        <div class="price-source" id="price-time">--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content" style="padding-top:0;">
+        <div class="container">
+            <!-- KPI Grid -->
+            <div class="detail-kpi-grid" id="detail-kpi-grid">
+                <div class="detail-kpi-card"><span class="dkpi-label">Giá mua vào</span><span class="dkpi-value" id="kpi-buy">--</span></div>
+                <div class="detail-kpi-card"><span class="dkpi-label">Giá mục tiêu</span><span class="dkpi-value profit" id="kpi-target">--</span></div>
+                <div class="detail-kpi-card"><span class="dkpi-label">Stop Loss</span><span class="dkpi-value loss" id="kpi-stoploss">--</span></div>
+                <div class="detail-kpi-card"><span class="dkpi-label">Lợi nhuận KV</span><span class="dkpi-value" id="kpi-expected">--</span></div>
+                <div class="detail-kpi-card"><span class="dkpi-label">Khối lượng KL</span><span class="dkpi-value" id="kpi-volume">--</span></div>
+                <div class="detail-kpi-card"><span class="dkpi-label">Ngày khuyến nghị</span><span class="dkpi-value" id="kpi-recdate" style="font-size:14px;">--</span></div>
+            </div>
+
+            <!-- Two columns: Chart + Info -->
+            <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;margin-bottom:20px;">
+                <!-- Left: Candlestick -->
+                <div class="chart-section">
+                    <div class="chart-section-header">
+                        <span class="chart-section-title">🕯️ Biểu đồ nến Nhật (OHLCV) — Dữ liệu thực từ Simplize &amp; VNDirect</span>
+                        <div class="chart-period-btns">
+                            <button class="period-btn active" data-period="30">1T</button>
+                            <button class="period-btn" data-period="60">2T</button>
+                            <button class="period-btn" data-period="90">3T</button>
+                            <button class="period-btn" data-period="180">6T</button>
+                            <button class="period-btn" data-period="365">1N</button>
+                        </div>
+                    </div>
+                    <div id="candlestick-chart"></div>
+                    <div style="padding:0 16px 16px;">
+                        <canvas id="volume-chart-canvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right: Stats + Price Levels -->
+                <div>
+                    <!-- Price Levels -->
+                    <div class="price-levels" id="price-levels-section">
+                        <div class="price-levels-title">🎯 Các mức giá quan trọng</div>
+                        <div id="price-levels-content">
+                            <div class="detail-loading"><div class="detail-loading-spinner"></div></div>
+                        </div>
+                    </div>
+
+                    <!-- 52-week stats -->
+                    <div class="chart-section">
+                        <div class="chart-section-header">
+                            <span class="chart-section-title">📊 Thống kê thị trường</span>
+                        </div>
+                        <div style="padding:16px 20px;">
+                            <table class="stats-table" id="market-stats-table">
+                                <tr><td>Giá cao nhất 52 tuần</td><td id="stat-high52">--</td></tr>
+                                <tr><td>Giá thấp nhất 52 tuần</td><td id="stat-low52">--</td></tr>
+                                <tr><td>Khối lượng TB 30 ngày</td><td id="stat-avgvol">--</td></tr>
+                                <tr><td>Vốn hóa thị trường</td><td id="stat-mktcap">--</td></tr>
+                                <tr><td>P/E</td><td id="stat-pe">--</td></tr>
+                                <tr><td>EPS</td><td id="stat-eps">--</td></tr>
+                                <tr><td>ROE</td><td id="stat-roe">--</td></tr>
+                                <tr><td>Sàn niêm yết</td><td id="stat-exchange">--</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis -->
+            <div class="analysis-section">
+                <div class="analysis-title">📝 Luận điểm đầu tư & Phân tích chuyên sâu</div>
+                <div class="analysis-content" id="analysis-content">
+                    <div class="detail-loading"><div class="detail-loading-spinner"></div><p>Đang tải phân tích...</p></div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Alert Modal (reused from main page) -->
+    <div class="modal-overlay" id="alert-modal">
+        <div class="modal" style="max-width:440px;">
+            <div class="modal-header">
+                <div class="modal-header-left">
+                    <span style="font-size:22px;">🔔</span>
+                    <span class="modal-ticker" id="alert-modal-ticker">--</span>
+                </div>
+                <button class="modal-close" id="alert-modal-close">×</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;">Giá hiện tại: <strong id="alert-modal-current-price" style="color:var(--accent-primary);font-family:var(--font-mono);">--</strong></p>
+                <div style="margin-bottom:16px;">
+                    <label style="font-size:12px;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:6px;">LOẠI CẢNH BÁO</label>
+                    <select id="alert-type-select" style="width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);font-family:var(--font-main);font-size:13px;outline:none;">
+                        <option value="above">⬆️ Báo khi giá VƯỢT ngưỡng</option>
+                        <option value="below">⬇️ Báo khi giá XUỐNG dưới ngưỡng</option>
+                    </select>
+                </div>
+                <div style="margin-bottom:20px;">
+                    <label style="font-size:12px;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:6px;">MỨC GIÁ CẢNH BÁO (nghìn đồng)</label>
+                    <input id="alert-price-input" type="number" step="0.1" placeholder="VD: 25.5" style="width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);font-family:var(--font-mono);font-size:16px;outline:none;box-sizing:border-box;">
+                </div>
+                <div style="display:flex;gap:10px;">
+                    <button id="alert-save-btn" style="flex:1;padding:12px;background:linear-gradient(135deg,var(--accent-primary),var(--accent-secondary));color:white;border:none;border-radius:12px;font-family:var(--font-main);font-size:14px;font-weight:700;cursor:pointer;">💾 Lưu cảnh báo</button>
+                    <button id="alert-remove-btn" style="display:none;padding:12px 16px;background:var(--color-loss);color:white;border:none;border-radius:12px;font-family:var(--font-main);font-size:13px;font-weight:700;cursor:pointer;">🗑️ Xóa</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="scroll-top-btn" id="scroll-top-btn">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+    </button>
+
+    <footer class="footer"><div class="container"><p>Stock Analytics Pro © 2026 — Dữ liệu giá từ Simplize · VNDirect · HoSE/HNX</p></div></footer>
+
+    <script src="watchlist.js"></script>
+    <script src="stock-detail.js"></script>
+</body>
+</html>
