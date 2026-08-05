@@ -166,6 +166,7 @@ function findStockInRows(rows, targetTicker) {
     let advisoryDate = '';
     // Extract date from top rows
     for (const r of rows) {
+        if (!r) continue;
         for (const cell of r) {
             const str = String(cell || '').trim();
             if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {

@@ -12,6 +12,15 @@ class WatchlistManager {
         } catch { return []; }
     }
 
+    getAllCombined() {
+        try {
+            const hot = JSON.parse(localStorage.getItem('hotstock_watchlist_hot') || '[]');
+            const wealth = JSON.parse(localStorage.getItem('hotstock_watchlist_wealth') || '[]');
+            const legacy = JSON.parse(localStorage.getItem('hotstock_watchlist') || '[]');
+            return Array.from(new Set([...hot, ...wealth, ...legacy]));
+        } catch { return []; }
+    }
+
     add(ticker, category) {
         const cat = category || (typeof currentCategory !== 'undefined' ? currentCategory : 'hot');
         const key = this.getStorageKey(cat);
@@ -19,6 +28,7 @@ class WatchlistManager {
         if (!list.includes(ticker)) {
             list.push(ticker);
             localStorage.setItem(key, JSON.stringify(list));
+            window.dispatchEvent(new CustomEvent('watchlistChanged', { detail: { ticker, action: 'add', category: cat } }));
         }
     }
 
@@ -27,6 +37,16 @@ class WatchlistManager {
         const key = this.getStorageKey(cat);
         const list = this.getAll(cat).filter(t => t !== ticker);
         localStorage.setItem(key, JSON.stringify(list));
+
+        // Also clean up from other keys if category isn't explicit
+        if (!category) {
+            ['hot', 'wealth'].forEach(c => {
+                const k = this.getStorageKey(c);
+                const l = this.getAll(c).filter(t => t !== ticker);
+                localStorage.setItem(k, JSON.stringify(l));
+            });
+        }
+        window.dispatchEvent(new CustomEvent('watchlistChanged', { detail: { ticker, action: 'remove', category: cat } }));
     }
 
     toggle(ticker, category) {
@@ -41,11 +61,15 @@ class WatchlistManager {
     }
 
     has(ticker, category) {
-        return this.getAll(category).includes(ticker);
+        if (category) {
+            return this.getAll(category).includes(ticker);
+        }
+        return this.getAllCombined().includes(ticker);
     }
 
     count(category) {
-        return this.getAll(category).length;
+        if (category) return this.getAll(category).length;
+        return this.getAllCombined().length;
     }
 }
 
@@ -127,15 +151,17 @@ class ToastManager {
     }
 
     init() {
-        if (document.getElementById('toast-container')) return;
-        this.container = document.createElement('div');
-        this.container.id = 'toast-container';
-        this.container.style.cssText = `
-            position: fixed; bottom: 90px; right: 24px;
-            z-index: 99998; display: flex; flex-direction: column;
-            gap: 10px; max-width: 360px; pointer-events: none;
-        `;
-        document.body.appendChild(this.container);
+        this.container = document.getElementById('toast-container');
+        if (!this.container) {
+            this.container = document.createElement('div');
+            this.container.id = 'toast-container';
+            this.container.style.cssText = `
+                position: fixed; bottom: 90px; right: 24px;
+                z-index: 99998; display: flex; flex-direction: column;
+                gap: 10px; max-width: 360px; pointer-events: none;
+            `;
+            if (document.body) document.body.appendChild(this.container);
+        }
     }
 
     show(message, type = 'info', duration = 4000) {
@@ -229,7 +255,7 @@ function openAlertModal(ticker, currentPrice) {
             window.toastManager?.show('Vui lòng nhập giá hợp lệ!', 'error');
             return;
         }
-        window.alertManager.setAlert(ticker, price, typeSelect.value);
+        window.alertManager?.setAlert(ticker, price, typeSelect.value);
         window.toastManager?.show(`🔔 Đã đặt cảnh báo cho <strong>${ticker}</strong> tại giá ${price.toLocaleString('vi-VN')}`, 'success');
         modal.classList.remove('active');
         // Update bell icon
