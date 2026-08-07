@@ -2500,3 +2500,1038 @@ body.dark-theme .command-center {
     gap: 10px; max-width: 360px; pointer-events: none;
 }
 
+/* ===================================================================
+   MACRO NEWS PAGE - Apple TV Style Layout
+   =================================================================== */
+
+/* ===== Page Container ===== */
+.macro-news-page {
+    background: var(--bg-primary, #f0f4ff);
+    min-height: 100vh;
+    padding: 24px 0 60px;
+    overflow-x: hidden;
+}
+
+.macro-news-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+/* ===== Loading State ===== */
+.macro-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    color: var(--text-secondary, #64748b);
+    gap: 20px;
+}
+
+.macro-loading p {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+.macro-loading-spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid rgba(99, 102, 241, 0.15);
+    border-top-color: #6366f1;
+    border-radius: 50%;
+    animation: macroSpin 0.8s linear infinite;
+}
+
+@keyframes macroSpin {
+    to { transform: rotate(360deg); }
+}
+
+/* ===== Empty State ===== */
+.macro-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    color: var(--text-muted, #94a3b8);
+    text-align: center;
+}
+
+.macro-empty-icon {
+    font-size: 4rem;
+    margin-bottom: 16px;
+    opacity: 0.6;
+}
+
+.macro-empty h2 {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary, #1e293b);
+    margin-bottom: 8px;
+}
+
+.macro-empty p {
+    font-size: 1rem;
+    color: var(--text-muted, #94a3b8);
+}
+
+/* ===== Animate In/Out (bidirectional — fades AND slides both when a  =====
+   ===== section scrolls into view and when it scrolls back out of it) ===== */
+.macro-animate-in {
+    opacity: 0;
+    transform: translateY(50px) scale(0.98);
+    filter: blur(2px);
+    transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+                filter 0.55s ease;
+}
+
+.macro-animate-in.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+}
+
+/* ===================================================================
+   HERO SECTION - Intro panel (alone) + Latest News (full-width posters)
+   =================================================================== */
+/* Fills most of the first screen on purpose — otherwise, on tall enough
+   windows, the top of .macro-latest-section would already be peeking into
+   view at scroll position 0, and the reveal-on-scroll observer would fire
+   for it immediately instead of only once the user actually scrolls down. */
+.macro-intro-section {
+    min-height: 82vh;
+    display: flex;
+    align-items: center;
+    margin-bottom: 40px;
+}
+
+.macro-intro-section .macro-info-panel {
+    width: 100%;
+}
+
+.macro-latest-section {
+    margin-bottom: 40px;
+}
+
+.macro-hero-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.macro-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #1a1a2e;
+    padding: 7px 18px;
+    border-radius: 100px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+.macro-hero-badge-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: heroDotPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes heroDotPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+}
+
+.macro-hero-header-date {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-secondary, #64748b);
+}
+
+.macro-latest-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+/* The 2 latest posters split the full row width evenly (flex:1 each, no
+   fixed basis) so together they always fill the screen's content width —
+   full portrait (inherits .macro-card's 9:16 aspect-ratio), no height cap.
+   Combined selector beats .macro-card's own rules on specificity
+   regardless of source order. */
+.macro-card.macro-card-latest {
+    flex: 1 1 320px;
+    max-width: 100%;
+    animation: none; /* replaces .macro-card's default cardFadeIn — driven by .macro-latest-section's visible class instead, tied to actual scroll position */
+    transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.7s ease;
+}
+
+/* Slide in from outside edges — only once .macro-latest-section is
+   actually scrolled into view (see initMacroScrollReveal), not on page
+   load. Odd/even alternate left/right so the pair converges inward. */
+.macro-latest-section:not(.visible) .macro-card-latest:nth-child(odd) {
+    transform: translateX(-90px);
+    opacity: 0;
+}
+
+.macro-latest-section:not(.visible) .macro-card-latest:nth-child(even) {
+    transform: translateX(90px);
+    opacity: 0;
+}
+
+.macro-latest-section.visible .macro-card-latest {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+/* Stronger, taller gradient than the small carousel cards — a full
+   portrait card over a busy infographic image needs more of a solid
+   backdrop for the overlaid title to stay readable. */
+.macro-card-latest .macro-card-bg::after {
+    background: linear-gradient(180deg,
+        rgba(0,0,0,0) 30%,
+        rgba(0,0,0,0.55) 70%,
+        rgba(0,0,0,0.9) 100%);
+}
+
+.macro-card-latest .macro-card-content {
+    padding: 28px;
+}
+
+.macro-card-latest .macro-card-title {
+    font-size: 1.75rem;
+    line-height: 1.35;
+    -webkit-line-clamp: 4;
+}
+
+.macro-card-latest .macro-card-date-badge {
+    font-size: 0.95rem;
+    padding: 6px 16px;
+}
+
+/* Fills whatever width the poster(s) don't use with something worth
+   reading instead of empty space or a decorative blur — grows to take up
+   the rest of the row, whether there's 1 poster or several. Background is
+   an inline SVG watermark (soft grid + line-chart squiggle in a warm
+   orange) instead of a flat card, for a more "fintech dashboard" feel —
+   no external image request, so no CORS/hotlink risk either. */
+.macro-info-panel {
+    position: relative;
+    display: flex;
+    gap: 48px;
+    overflow: hidden;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='260' viewBox='0 0 320 260'%3E%3Cg stroke='%23f97316' stroke-width='1' opacity='0.10'%3E%3Cline x1='0' y1='40' x2='320' y2='40'/%3E%3Cline x1='0' y1='95' x2='320' y2='95'/%3E%3Cline x1='0' y1='150' x2='320' y2='150'/%3E%3Cline x1='0' y1='205' x2='320' y2='205'/%3E%3Cline x1='60' y1='0' x2='60' y2='260'/%3E%3Cline x1='140' y1='0' x2='140' y2='260'/%3E%3Cline x1='220' y1='0' x2='220' y2='260'/%3E%3Cline x1='300' y1='0' x2='300' y2='260'/%3E%3C/g%3E%3Cpath d='M0 210 L45 175 L90 190 L140 115 L190 140 L240 70 L290 95 L320 60' fill='none' stroke='%23f97316' stroke-width='3' opacity='0.18'/%3E%3Cpath d='M0 210 L45 175 L90 190 L140 115 L190 140 L240 70 L290 95 L320 60 L320 260 L0 260 Z' fill='%23f97316' opacity='0.06' stroke='none'/%3E%3Ccircle cx='140' cy='115' r='5' fill='%23f97316' opacity='0.32'/%3E%3Ccircle cx='240' cy='70' r='5' fill='%23f97316' opacity='0.32'/%3E%3C/svg%3E")
+            bottom right / 320px no-repeat,
+        linear-gradient(135deg, #fff7ed 0%, #ffffff 60%);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 20px;
+    box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0,0,0,0.07));
+    padding: 40px 44px;
+}
+
+.macro-info-col-left {
+    flex: 1.1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+
+.macro-info-col-right {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    min-width: 0;
+}
+
+.macro-info-kicker {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #f97316;
+    margin-bottom: 10px;
+}
+
+.macro-info-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--text-primary, #1e293b);
+    margin-bottom: 18px;
+    letter-spacing: -0.5px;
+}
+
+.macro-info-lead {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text-primary, #1e293b);
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.macro-info-quote {
+    position: relative;
+    border-left: 3px solid #f97316;
+    padding-left: 18px;
+    font-family: 'Inter', sans-serif;
+    font-size: 1.02rem;
+    font-style: italic;
+    font-weight: 500;
+    color: var(--text-secondary, #64748b);
+    line-height: 1.65;
+    margin-bottom: 24px;
+}
+
+.macro-info-badge {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid rgba(249, 115, 22, 0.3);
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.06));
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.98rem;
+    font-weight: 500;
+    color: var(--text-secondary, #64748b);
+}
+
+.macro-info-badge strong {
+    color: #f97316;
+    font-weight: 800;
+}
+
+.macro-info-badge-icon {
+    font-size: 1.05rem;
+}
+
+/* Each feature as its own elevated card, not just an icon+text row —
+   makes better use of the panel now that it spans the full page width. */
+.macro-info-feature-card {
+    position: relative;
+    background: rgba(255,255,255,0.7);
+    border: 1px solid rgba(249, 115, 22, 0.18);
+    border-radius: 16px;
+    padding: 22px 24px;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.macro-info-feature-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: rgba(249, 115, 22, 0.14);
+    font-size: 1.3rem;
+    margin-bottom: 12px;
+}
+
+.macro-info-feature-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--text-primary, #1e293b);
+    margin-bottom: 6px;
+}
+
+.macro-info-feature-desc {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-secondary, #64748b);
+    line-height: 1.55;
+}
+
+/* ===================================================================
+   CAROUSEL SECTION - Apple TV Horizontal Scroll
+   =================================================================== */
+.macro-carousel-section {
+    margin-bottom: 48px;
+}
+
+.macro-carousel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding: 0 4px;
+}
+
+.macro-carousel-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: var(--text-primary, #1e293b);
+    letter-spacing: -0.3px;
+}
+
+.macro-carousel-nav {
+    display: flex;
+    gap: 8px;
+}
+
+.macro-carousel-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--border-color, #e2e8f0);
+    background: var(--bg-card, #ffffff);
+    color: var(--text-secondary, #64748b);
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.06));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.macro-carousel-btn:hover {
+    background: #6366f1;
+    color: #fff;
+    border-color: #6366f1;
+    transform: scale(1.1);
+}
+
+/* Carousel Track */
+.macro-carousel-track {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    /* scroll-behavior stays 'auto' (the default) so per-frame marquee/drag
+       scrollLeft writes apply instantly — 'smooth' would try to animate
+       every tiny step and effectively freeze the motion. The nav buttons
+       (scrollMacroCarousel) request smooth scrolling explicitly per-call. */
+    padding: 8px 0 16px;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    cursor: grab;
+}
+
+.macro-carousel-track::-webkit-scrollbar {
+    display: none;
+}
+
+.macro-carousel-track.dragging {
+    cursor: grabbing;
+}
+
+.macro-carousel-track.dragging .macro-card {
+    pointer-events: none;
+}
+
+/* ===== News Card (Carousel Item) ===== */
+.macro-card {
+    flex: 0 0 200px;
+    aspect-ratio: 9 / 16;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.35s ease;
+    animation: cardFadeIn 0.5s ease both;
+    animation-delay: var(--delay, 0s);
+}
+
+@keyframes cardFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.macro-card:hover {
+    transform: scale(1.05) translateY(-6px);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    z-index: 10;
+}
+
+.macro-card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+.macro-card-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+
+.macro-card-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg,
+        rgba(0,0,0,0) 0%,
+        rgba(0,0,0,0.6) 100%);
+}
+
+.macro-card-content {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20px;
+}
+
+.macro-card-date-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.9);
+    margin-bottom: 10px;
+    align-self: flex-start;
+}
+
+.macro-card-session-icon {
+    font-size: 0.92rem;
+}
+
+.macro-card-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.4;
+    margin-bottom: 10px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.macro-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.macro-card-author {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: rgba(255,255,255,0.5);
+}
+
+.macro-card-link {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #818cf8;
+    text-decoration: none;
+    transition: color 0.2s, transform 0.2s;
+}
+
+.macro-card-link:hover {
+    color: #a5b4fc;
+    transform: translateX(2px);
+}
+
+/* ===================================================================
+   TIMELINE SECTION - News Timeline
+   =================================================================== */
+.macro-timeline-section {
+    margin-top: 60px;
+    padding-top: 40px;
+    border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.macro-timeline-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 32px;
+}
+
+.macro-timeline-title-group {
+    display: flex;
+    align-items: center;
+    gap: 14px; /* close to the title, not pushed to the far edge */
+}
+
+.macro-section-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: var(--text-primary, #1e293b);
+    letter-spacing: -0.3px;
+}
+
+/* Custom dropdown (button + floating panel), not a native <select> — a
+   native <select>'s options popup can't be styled (no border-radius
+   control in Chrome/Edge), so the "rounded even when open" part of the ask
+   needs a hand-built panel instead. */
+.macro-month-dropdown {
+    position: relative;
+}
+
+.macro-month-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #6366f1;
+    background: rgba(99, 102, 241, 0.08);
+    border: 1px solid rgba(99, 102, 241, 0.25);
+    border-radius: 100px;
+    padding: 8px 18px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.macro-month-btn:hover {
+    background: rgba(99, 102, 241, 0.16);
+}
+
+.macro-month-btn svg {
+    color: #6366f1;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+
+.macro-month-dropdown:has(.macro-month-panel.open) .macro-month-btn svg {
+    transform: rotate(180deg);
+}
+
+.macro-month-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 10;
+    min-width: 170px;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 18px;
+    box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0,0,0,0.15));
+    padding: 8px;
+}
+
+.macro-month-panel.open {
+    display: flex;
+}
+
+.macro-month-option {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary, #64748b);
+    padding: 9px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.macro-month-option:hover {
+    background: var(--bg-card-hover, #f8faff);
+}
+
+.macro-month-option.active {
+    background: rgba(99, 102, 241, 0.1);
+    color: #6366f1;
+}
+
+.macro-timeline {
+    position: relative;
+    padding-left: 32px;
+}
+
+.macro-timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg,
+        rgba(99, 102, 241, 0.4) 0%,
+        rgba(99, 102, 241, 0.08) 100%);
+}
+
+.macro-timeline-group {
+    margin-bottom: 36px;
+    position: relative;
+}
+
+.macro-timeline-date {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    margin-left: -32px;
+}
+
+.macro-timeline-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #6366f1;
+    border: 3px solid var(--bg-primary, #f0f4ff);
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3);
+    flex-shrink: 0;
+}
+
+.macro-timeline-date span {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary, #1e293b);
+}
+
+.macro-timeline-empty {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    color: var(--text-muted, #94a3b8);
+    padding: 12px 0;
+}
+
+.macro-timeline-items {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Full-width horizontal row — the image is the row's own background
+   (cover), with the title overlaid on top of it (gradient scrim behind
+   the text for legibility), not sitting in a separate area beside it. */
+.macro-timeline-item {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: 190px;
+    padding: 20px 24px;
+    border-radius: 16px;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.08));
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.macro-timeline-item:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0,0,0,0.18));
+}
+
+.macro-tl-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.82) 100%);
+}
+
+.macro-tl-badge {
+    position: absolute;
+    top: 16px;
+    left: 20px;
+    z-index: 1;
+    padding: 5px 14px;
+    border-radius: 100px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.macro-tl-badge.morning {
+    background: rgba(251, 191, 36, 0.28);
+    color: #fef3c7;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.macro-tl-badge.afternoon {
+    background: rgba(129, 140, 248, 0.28);
+    color: #e0e7ff;
+    border: 1px solid rgba(129, 140, 248, 0.45);
+}
+
+.macro-tl-title {
+    position: relative;
+    z-index: 1;
+    font-family: 'Inter', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.45;
+    margin: 0;
+    max-width: 80%;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+
+/* ===================================================================
+   LIGHTBOX - Full-size image viewer (click any hero/card image)
+   =================================================================== */
+.macro-lightbox-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(0,0,0,0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    cursor: zoom-out;
+}
+
+.macro-lightbox-overlay.open {
+    display: flex;
+    animation: macroLightboxFadeIn 0.2s ease;
+}
+
+@keyframes macroLightboxFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.macro-lightbox-content {
+    position: relative;
+    max-width: min(94vw, 1000px);
+    max-height: 94vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: default;
+}
+
+.macro-lightbox-imgwrap {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    max-width: 100%;
+    max-height: 80vh;
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.6);
+    cursor: zoom-in;
+}
+
+.macro-lightbox-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: min(90vw, 420px);
+    height: 320px;
+    background: rgba(255,255,255,0.06);
+    justify-content: center;
+    cursor: default;
+}
+
+.macro-lightbox-loading p {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.6);
+}
+
+.macro-lightbox-img {
+    max-width: 100%;
+    max-height: 80vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    transition: max-width 0.2s ease, max-height 0.2s ease;
+}
+
+/* Zoomed: show native resolution, wrap becomes scrollable to pan around —
+   the source infographics are dense with small text that needs full res. */
+.macro-lightbox-imgwrap.zoomed {
+    overflow: auto;
+    cursor: zoom-out;
+    align-items: flex-start;
+}
+
+.macro-lightbox-imgwrap.zoomed .macro-lightbox-img {
+    max-width: none;
+    max-height: none;
+    width: auto;
+    height: auto;
+}
+
+.macro-lightbox-zoom-hint {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: rgba(255,255,255,0.45);
+    margin-top: 10px;
+}
+
+.macro-lightbox-caption {
+    margin-top: 16px;
+    text-align: center;
+    max-width: 100%;
+}
+
+.macro-lightbox-date {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 8px;
+}
+
+.macro-lightbox-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.4;
+    margin-bottom: 16px;
+}
+
+.macro-lightbox-close {
+    position: absolute;
+    top: -44px;
+    right: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.macro-lightbox-close:hover {
+    background: rgba(255,255,255,0.2);
+    transform: scale(1.08);
+}
+
+@media (max-width: 480px) {
+    .macro-lightbox-close {
+        top: -40px;
+        right: -4px;
+    }
+}
+
+/* ===================================================================
+   RESPONSIVE - Mobile & Tablet
+   =================================================================== */
+@media (max-width: 768px) {
+    .macro-news-page {
+        padding: 16px 0 40px;
+    }
+
+    .macro-news-container {
+        padding: 0 16px;
+    }
+
+    .macro-card.macro-card-latest {
+        flex: 1 1 240px;
+    }
+
+    .macro-info-panel {
+        padding: 22px 24px;
+    }
+
+    .macro-info-title {
+        font-size: 1.1rem;
+    }
+
+    .macro-carousel-title {
+        font-size: 1.2rem;
+    }
+
+    .macro-card {
+        flex: 0 0 150px;
+        border-radius: 14px;
+    }
+
+    .macro-card-title {
+        font-size: 0.88rem;
+    }
+
+    .macro-timeline {
+        padding-left: 24px;
+    }
+
+    .macro-timeline-date {
+        margin-left: -24px;
+    }
+
+    .macro-timeline-item {
+        min-height: 150px;
+        padding: 16px 18px;
+    }
+
+    .macro-tl-title {
+        font-size: 0.95rem;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .macro-card.macro-card-latest {
+        flex: 1 1 100%;
+    }
+
+    .macro-info-panel {
+        padding: 18px 20px;
+    }
+
+    .macro-hero-badge {
+        font-size: 0.68rem;
+        padding: 4px 12px;
+    }
+
+    .macro-card {
+        flex: 0 0 130px;
+    }
+
+    .macro-carousel-nav {
+        display: none;
+    }
+}
+
+

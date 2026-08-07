@@ -1,0 +1,132 @@
+﻿# Scrapes the embedded images in column G of the macro-news Google Sheet,
+# downloads them into ./macro-images/, and writes macro-images-data.js
+# (a plain <script>-loadable JS object mapping "date|session" -> local path).
+#
+# Two Google-side restrictions make this necessary instead of a live
+# client-side fetch:
+#   1. The Sheets htmlview endpoint has no Access-Control-Allow-Origin
+#      header, so it can't be fetched via browser fetch()/file://.
+#   2. The image CDN (docs.google.com/sheets-images-rt/...) serves with
+#      Cross-Origin-Resource-Policy: same-site, so browsers block it from
+#      loading (net::ERR_BLOCKED_BY_RESPONSE) when hotlinked from any other
+#      origin/file, even though a plain HTTP GET (curl/Invoke-WebRequest)
+#      succeeds. Images must be downloaded and served locally.
+#
+# Re-run this script whenever new rows/images are added to the sheet:
+#   powershell -File fetch-macro-images.ps1
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+
+$SheetId = '1zxy7acrUM4MwmKkxfo2LUR-dlrwhETU_2cBhDQO3tUU'
+$Gid = '0'
+$Url = "https://docs.google.com/spreadsheets/d/$SheetId/htmlview/sheet?headers=true&gid=$Gid"
+
+Write-Output "Fetching $Url ..."
+$resp = Invoke-WebRequest -Uri $Url -UseBasicParsing
+$html = $resp.Content
+
+function Strip-Tags($fragment) {
+    $text = [regex]::Replace($fragment, '<[^>]+>', '')
+    $text = $text -replace '&amp;', '&' -replace '&lt;', '<' -replace '&gt;', '>' `
+                  -replace '&quot;', '"' -replace '&#39;', "'" -replace '&nbsp;', ' '
+    return $text.Trim()
+}
+
+$rowMatches = [regex]::Matches($html, '<tr[^>]*>(.*?)</tr>', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+Write-Output "Found $($rowMatches.Count) <tr> rows"
+
+$dateRe = [regex]'^\d{2}/\d{2}/\d{4}$'
+$imgRe = [regex]'<img[^>]*\bsrc="([^"]+)"'
+$sizeSuffixRe = [regex]'=w\d+-h\d+$'
+
+$currentDate = ''
+$results = New-Object System.Collections.Generic.List[object]
+
+foreach ($rowMatch in $rowMatches) {
+    $trHtml = $rowMatch.Groups[1].Value
+    $cellMatches = [regex]::Matches($trHtml, '<td[^>]*>(.*?)</td>', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+    if ($cellMatches.Count -eq 0) { continue }
+
+    $cellsHtml = @()
+    $texts = @()
+    foreach ($cm in $cellMatches) {
+        $cellsHtml += $cm.Groups[1].Value
+        $texts += (Strip-Tags $cm.Groups[1].Value)
+    }
+
+    $rowDate = $texts | Where-Object { $dateRe.IsMatch($_) } | Select-Object -First 1
+    if ($rowDate) { $currentDate = $rowDate }
+
+    $session = $texts | Where-Object { $_ -eq 'Sáng' -or $_ -eq 'Chiều' } | Select-Object -First 1
+    if (-not $session -or -not $currentDate) { continue }
+
+    $imgUrl = ''
+    foreach ($cellHtml in $cellsHtml) {
+        $m = $imgRe.Match($cellHtml)
+        if ($m.Success) {
+            $imgUrl = $sizeSuffixRe.Replace($m.Groups[1].Value, '')
+            break
+        }
+    }
+    if (-not $imgUrl) { continue }
+
+    $title = ''
+    foreach ($t in $texts) {
+        if ($t -eq $currentDate -or $t -eq $session -or $t -eq 'PT1' -or $t -eq 'PT2' -or $t -eq 'Link' -or $t -eq '') { continue }
+        $title = $t
+        break
+    }
+
+    $results.Add([PSCustomObject]@{ date = $currentDate; session = $session; title = $title; image = $imgUrl })
+}
+
+Write-Output "Parsed $($results.Count) rows with images"
+
+# ===== Download each image locally (hotlinking is blocked by Google's CORP header) =====
+$imagesDir = Join-Path $PSScriptRoot 'macro-images'
+New-Item -ItemType Directory -Force -Path $imagesDir | Out-Null
+
+function To-SafeSlug($date, $session) {
+    $parts = $date -split '/'
+    $ymd = if ($parts.Length -eq 3) { "$($parts[2])-$($parts[1])-$($parts[0])" } else { $date -replace '/', '-' }
+    $sessionSlug = if ($session -eq 'Sáng') { 'sang' } else { 'chieu' }
+    return "$ymd-$sessionSlug"
+}
+
+$map = [ordered]@{}
+$downloaded = 0
+$failed = 0
+foreach ($r in $results) {
+    $key = "$($r.date)|$($r.session)"
+    $slug = To-SafeSlug $r.date $r.session
+    $fileName = "$slug.png"
+    $localPath = Join-Path $imagesDir $fileName
+    $relPath = "macro-images/$fileName"
+
+    if (-not (Test-Path $localPath)) {
+        try {
+            Invoke-WebRequest -Uri "$($r.image)=w1200" -OutFile $localPath -UseBasicParsing
+            $downloaded++
+        } catch {
+            Write-Warning "Failed to download image for $key`: $($_.Exception.Message)"
+            $failed++
+            continue
+        }
+    }
+
+    $map[$key] = [ordered]@{ title = $r.title; image = $relPath }
+}
+
+Write-Output "Downloaded $downloaded new images ($failed failed), $($map.Count) total entries"
+
+$json = $map | ConvertTo-Json -Depth 5
+# Assigns to window.* (not `const`) so the app can reload this file at
+# runtime (re-injecting a <script> tag) to pick up new images without
+# a full page refresh — see startMacroImagesAutoRefresh() in macro-news.js.
+$header = "// AUTO-GENERATED by fetch-macro-images.ps1 - do not edit by hand.`n// Re-run: powershell -File fetch-macro-images.ps1`n// Generated rows: $($map.Count)`nwindow.MACRO_IMAGES_DATA = "
+$footer = ";`n"
+
+$outPath = Join-Path $PSScriptRoot 'macro-images-data.js'
+Set-Content -Path $outPath -Value ($header + $json + $footer) -Encoding utf8
+Write-Output "Wrote $outPath"

@@ -1,17 +1,23 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stock Analytics Pro | Phân Tích Danh Mục Đầu Tư</title>
-    <meta name="description" content="Phân tích chuyên sâu danh mục đầu tư Stock Analytics Pro - Biểu đồ tương tác, hiệu suất real-time">
+    <meta name="description"
+        content="Phân tích chuyên sâu danh mục đầu tư Stock Analytics Pro - Biểu đồ tương tác, hiệu suất real-time">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <link rel="stylesheet" href="index.css">
 </head>
+
 <body>
     <!-- Loading Screen -->
     <div id="loading-screen" class="loading-screen">
@@ -46,6 +52,10 @@
                         <span class="cat-text">WEALTH STOCK</span>
                         <span class="cat-badge" id="cat-badge-wealth">--</span>
                     </button>
+                    <button class="cat-btn" data-cat="macro" id="cat-btn-macro">
+                        <span class="cat-icon">📰</span>
+                        <span class="cat-text">THÔNG TIN VĨ MÔ</span>
+                    </button>
                 </div>
                 <div class="header-right">
                     <button class="theme-toggle" id="theme-toggle" title="Chuyển đổi giao diện Sáng/Tối">
@@ -70,19 +80,22 @@
                     <div class="cc-stat-change" id="cc-vnindex-chg">--</div>
                 </div>
                 <div class="cc-divider"></div>
-                <div class="cc-stat cc-stat-clickable" id="cc-total" onclick="navigateToAdvisoryFilter('all')" title="Xem tất cả mã tư vấn">
+                <div class="cc-stat cc-stat-clickable" id="cc-total" onclick="navigateToAdvisoryFilter('all')"
+                    title="Xem tất cả mã tư vấn">
                     <div class="cc-stat-label">TỔNG MÃ THEO DÕI ↗</div>
                     <div class="cc-stat-value" id="cc-total-val">--</div>
                     <div class="cc-stat-change" id="cc-total-label" style="color:var(--text-muted)">HOT STOCK</div>
                 </div>
                 <div class="cc-divider"></div>
-                <div class="cc-stat cc-stat-clickable" onclick="navigateToAdvisoryFilter('buy')" title="Xem cổ phiếu Nắm giữ / Mua">
+                <div class="cc-stat cc-stat-clickable" onclick="navigateToAdvisoryFilter('buy')"
+                    title="Xem cổ phiếu Nắm giữ / Mua">
                     <div class="cc-stat-label">NắM GIỮ / MUA ↗</div>
                     <div class="cc-stat-value" id="cc-buy-val" style="color:#10b981">--</div>
                     <div class="cc-stat-change" id="cc-buy-pct" style="color:#10b981">--</div>
                 </div>
                 <div class="cc-divider"></div>
-                <div class="cc-stat cc-stat-clickable" onclick="navigateToAdvisoryFilter('sell')" title="Xem cổ phiếu Cân nhắc Bán">
+                <div class="cc-stat cc-stat-clickable" onclick="navigateToAdvisoryFilter('sell')"
+                    title="Xem cổ phiếu Cân nhắc Bán">
                     <div class="cc-stat-label">CÂN NHẬC BÁN ↗</div>
                     <div class="cc-stat-value" id="cc-sell-val" style="color:#ef4444">--</div>
                     <div class="cc-stat-change" id="cc-sell-pct" style="color:#ef4444">--</div>
@@ -106,17 +119,20 @@
         <div class="container">
             <!-- Tab Navigation -->
             <nav class="tab-nav" id="tab-nav">
-                <button class="tab-btn active" data-tab="tab-analysis" id="tab-btn-analysis" onclick="switchMainTab('tab-analysis', this)">
+                <button class="tab-btn active" data-tab="tab-analysis" id="tab-btn-analysis"
+                    onclick="switchMainTab('tab-analysis', this)">
                     <span class="tab-icon">📊</span>
                     Phân tích danh mục
                     <span class="tab-count" id="tab-count-analysis">--</span>
                 </button>
-                <button class="tab-btn" data-tab="tab-advisory" id="tab-btn-advisory" onclick="switchMainTab('tab-advisory', this)">
+                <button class="tab-btn" data-tab="tab-advisory" id="tab-btn-advisory"
+                    onclick="switchMainTab('tab-advisory', this)">
                     <span class="tab-icon">🔥</span>
                     <span id="tab-advisory-title-text">Tư vấn HOT STOCK</span>
                     <span class="tab-count" id="tab-count-advisory">--</span>
                 </button>
-                <button class="tab-btn" data-tab="tab-watchlist" id="tab-btn-watchlist" onclick="switchMainTab('tab-watchlist', this)">
+                <button class="tab-btn" data-tab="tab-watchlist" id="tab-btn-watchlist"
+                    onclick="switchMainTab('tab-watchlist', this)">
                     <span class="tab-icon">⭐</span>
                     Yêu thích
                     <span class="tab-count" id="tab-count-watchlist">0</span>
@@ -173,6 +189,21 @@
                     </div>
                 </section>
 
+                <!-- Footer Insight -->
+                <section class="insight-section" id="insight-section">
+                    <div class="chart-card insight-card">
+                        <div class="chart-header">
+                            <h2 class="chart-title">
+                                <span class="chart-icon">💡</span>
+                                Nhận xét tổng quan danh mục
+                            </h2>
+                        </div>
+                        <div class="insight-body" id="insight-body">
+                            <!-- Generated dynamically -->
+                        </div>
+                    </div>
+                </section>
+
                 <!-- Charts Row 1 -->
                 <section class="charts-section">
                     <div class="charts-grid-2">
@@ -225,7 +256,8 @@
                                         <span class="chart-icon">🔮</span>
                                         Ma Trận Tọa Độ Rủi Ro / Lợi Nhuận
                                     </h2>
-                                    <button class="btn-fullscreen" onclick="toggleMatrixFullscreen('card-risk-reward')" title="Phóng to toàn màn hình">⛶ Phóng to</button>
+                                    <button class="btn-fullscreen" onclick="toggleMatrixFullscreen('card-risk-reward')"
+                                        title="Phóng to toàn màn hình">⛶ Phóng to</button>
                                 </div>
                                 <div class="quadrant-badges" id="quadrant-badges">
                                     <button class="q-badge active" data-quad="all">Tất cả</button>
@@ -401,21 +433,6 @@
                         </div>
                     </div>
                 </section>
-
-                <!-- Footer Insight -->
-                <section class="insight-section" id="insight-section">
-                    <div class="chart-card insight-card">
-                        <div class="chart-header">
-                            <h2 class="chart-title">
-                                <span class="chart-icon">💡</span>
-                                Nhận xét tổng quan danh mục
-                            </h2>
-                        </div>
-                        <div class="insight-body" id="insight-body">
-                            <!-- Generated dynamically -->
-                        </div>
-                    </div>
-                </section>
             </div>
 
             <!-- ========== TAB 2: HOT STOCK Advisory ========== -->
@@ -466,7 +483,9 @@
                                         <span class="chart-icon">🔮</span>
                                         Ma Trận Tọa Độ Rủi Ro / Lợi Nhuận
                                     </h2>
-                                    <button class="btn-fullscreen" onclick="toggleMatrixFullscreen('card-matrix-advisory')" title="Phóng to toàn màn hình">⛶ Phóng to</button>
+                                    <button class="btn-fullscreen"
+                                        onclick="toggleMatrixFullscreen('card-matrix-advisory')"
+                                        title="Phóng to toàn màn hình">⛶ Phóng to</button>
                                 </div>
                                 <div class="quadrant-badges" id="quadrant-badges-advisory">
                                     <button class="q-badge active" data-quad="all">Tất cả</button>
@@ -520,7 +539,8 @@
                                 </h2>
                                 <span class="chart-badge">Risk Level</span>
                             </div>
-                            <div style="display:flex; flex-direction:column; gap:16px; padding:16px; justify-content:center; height:380px;">
+                            <div
+                                style="display:flex; flex-direction:column; gap:16px; padding:16px; justify-content:center; height:380px;">
                                 <div style="height: 200px; position:relative;">
                                     <canvas id="chart-risk-alloc-advisory"></canvas>
                                 </div>
@@ -540,7 +560,7 @@
                         <button class="filter-btn" data-filter="up" id="filter-up">📈 Tăng giá</button>
                         <button class="filter-btn" data-filter="down" id="filter-down">📉 Giảm giá</button>
                     </div>
-                    
+
                     <div class="filter-controls-right">
                         <select id="sort-advisory" class="sort-select">
                             <option value="default">Sắp xếp: Mặc định</option>
@@ -551,7 +571,8 @@
                         </select>
 
                         <div class="search-box">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="11" cy="11" r="8"></circle>
                                 <path d="m21 21-4.3-4.3"></path>
                             </svg>
@@ -602,21 +623,33 @@
                 <button class="modal-close" id="alert-modal-close">×</button>
             </div>
             <div class="modal-body">
-                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;">Giá hiện tại: <strong id="alert-modal-current-price" style="color:var(--accent-primary);font-family:var(--font-mono);">--</strong></p>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;">Giá hiện tại: <strong
+                        id="alert-modal-current-price"
+                        style="color:var(--accent-primary);font-family:var(--font-mono);">--</strong></p>
                 <div style="margin-bottom:16px;">
-                    <label style="font-size:12px;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:6px;">LOẠI CẢNH BÁO</label>
-                    <select id="alert-type-select" style="width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);font-family:var(--font-main);font-size:13px;outline:none;">
+                    <label
+                        style="font-size:12px;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:6px;">LOẠI
+                        CẢNH BÁO</label>
+                    <select id="alert-type-select"
+                        style="width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);font-family:var(--font-main);font-size:13px;outline:none;">
                         <option value="above">⬆️ Báo khi giá VƯỢT ngưỡng</option>
                         <option value="below">⬇️ Báo khi giá XUỐNG dưới ngưỡng</option>
                     </select>
                 </div>
                 <div style="margin-bottom:20px;">
-                    <label style="font-size:12px;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:6px;">MỨC GIÁ CẢNH BÁO (nghìn đồng)</label>
-                    <input id="alert-price-input" type="number" step="0.1" placeholder="VD: 25.5" style="width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);font-family:var(--font-mono);font-size:16px;outline:none;box-sizing:border-box;">
+                    <label
+                        style="font-size:12px;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:6px;">MỨC
+                        GIÁ CẢNH BÁO (nghìn đồng)</label>
+                    <input id="alert-price-input" type="number" step="0.1" placeholder="VD: 25.5"
+                        style="width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);font-family:var(--font-mono);font-size:16px;outline:none;box-sizing:border-box;">
                 </div>
                 <div style="display:flex;gap:10px;">
-                    <button id="alert-save-btn" style="flex:1;padding:12px;background:linear-gradient(135deg,var(--accent-primary),var(--accent-secondary));color:white;border:none;border-radius:12px;font-family:var(--font-main);font-size:14px;font-weight:700;cursor:pointer;">💾 Lưu cảnh báo</button>
-                    <button id="alert-remove-btn" style="display:none;padding:12px 16px;background:var(--color-loss);color:white;border:none;border-radius:12px;font-family:var(--font-main);font-size:13px;font-weight:700;cursor:pointer;">🗑️ Xóa</button>
+                    <button id="alert-save-btn"
+                        style="flex:1;padding:12px;background:linear-gradient(135deg,var(--accent-primary),var(--accent-secondary));color:white;border:none;border-radius:12px;font-family:var(--font-main);font-size:14px;font-weight:700;cursor:pointer;">💾
+                        Lưu cảnh báo</button>
+                    <button id="alert-remove-btn"
+                        style="display:none;padding:12px 16px;background:var(--color-loss);color:white;border:none;border-radius:12px;font-family:var(--font-main);font-size:13px;font-weight:700;cursor:pointer;">🗑️
+                        Xóa</button>
                 </div>
             </div>
         </div>
@@ -631,7 +664,8 @@
                     <span class="modal-sector" id="modal-sector">--</span>
                 </div>
                 <div style="display:flex;gap:8px;align-items:center;">
-                    <a id="modal-detail-link" href="#" class="btn-detail" style="text-decoration:none;">🔗 Xem trang đầy đủ</a>
+                    <a id="modal-detail-link" href="#" class="btn-detail" style="text-decoration:none;">🔗 Xem trang đầy
+                        đủ</a>
                     <button class="modal-close" id="modal-close">&times;</button>
                 </div>
             </div>
@@ -671,6 +705,36 @@
             </div>
             <div class="matrix-fs-body">
                 <canvas id="chart-matrix-fullscreen"></canvas>
+                <!-- Interactive Popover -->
+                <div class="matrix-popover hidden" id="matrix-fs-popover">
+                    <button class="popover-close" id="popover-fs-close-btn">&times;</button>
+                    <div class="popover-header">
+                        <span class="popover-ticker" id="pop-fs-ticker">HPG</span>
+                        <span class="popover-badge" id="pop-fs-quadrant-tag">💎 Kim Cương</span>
+                    </div>
+                    <div class="popover-sector" id="pop-fs-sector">Thép & Kim loại</div>
+                    <div class="popover-grid">
+                        <div class="pop-item">
+                            <span class="pop-lbl">Giá HT</span>
+                            <span class="pop-val" id="pop-fs-price">--</span>
+                        </div>
+                        <div class="pop-item">
+                            <span class="pop-lbl">Giá MT</span>
+                            <span class="pop-val" id="pop-fs-target">--</span>
+                        </div>
+                        <div class="pop-item">
+                            <span class="pop-lbl">LN Kỳ Vọng</span>
+                            <span class="pop-val" id="pop-fs-return">--</span>
+                        </div>
+                        <div class="pop-item">
+                            <span class="pop-lbl">Cắt Lỗ</span>
+                            <span class="pop-val" id="pop-fs-stoploss">--</span>
+                        </div>
+                    </div>
+                    <div class="popover-footer">
+                        <a href="#" id="pop-fs-detail-btn" class="pop-btn-detail">Xem phân tích ➔</a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -687,12 +751,14 @@
         <!-- Official Gemini Top Header -->
         <div class="gemini-header">
             <div class="gemini-brand">
-                <button class="gemini-menu-btn" id="gemini-nav-btn" onclick="handleGeminiNavClick()" title="Menu">☰</button>
+                <button class="gemini-menu-btn" id="gemini-nav-btn" onclick="handleGeminiNavClick()"
+                    title="Menu">☰</button>
                 <span class="gemini-logo-text" id="gemini-header-text">Gemini</span>
             </div>
             <div class="gemini-header-actions">
                 <button class="gemini-icon-btn" id="copilot-speech-toggle" title="Bật/Tắt đọc giọng nói">🔊</button>
-                <button class="gemini-icon-btn" id="copilot-close-btn" onclick="toggleAICopilot(false)" title="Đóng">&times;</button>
+                <button class="gemini-icon-btn" id="copilot-close-btn" onclick="toggleAICopilot(false)"
+                    title="Đóng">&times;</button>
             </div>
         </div>
 
@@ -702,13 +768,16 @@
             <div class="gemini-view-section" id="gemini-view-hero">
                 <h2 class="gemini-hero-title">Tạo trang tổng quan trực quan</h2>
                 <div class="gemini-suggestions-list">
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('return', 'Top cổ phiếu Lợi nhuận kỳ vọng cao nhất')">
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('return', 'Top cổ phiếu Lợi nhuận kỳ vọng cao nhất')">
                         <span class="gemini-curved-arrow">↳</span> Top cổ phiếu Lợi nhuận kỳ vọng cao nhất
                     </button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('sell', 'Danh sách cổ phiếu Cân nhắc Bán / Cắt lỗ')">
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('sell', 'Danh sách cổ phiếu Cân nhắc Bán / Cắt lỗ')">
                         <span class="gemini-curved-arrow">↳</span> Danh sách cổ phiếu Cân nhắc Bán / Cắt lỗ
                     </button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('summary', 'Tóm tắt tổng quan sức khỏe danh mục')">
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('summary', 'Tóm tắt tổng quan sức khỏe danh mục')">
                         <span class="gemini-curved-arrow">↳</span> Tóm tắt tổng quan sức khỏe danh mục
                     </button>
                     <button class="gemini-suggest-item gemini-view-all-item" onclick="openAllSuggestionsView()">
@@ -725,43 +794,86 @@
                     <button class="gemini-chip" onclick="filterSuggestionsCat('summary', this)">📊 Tổng quan</button>
                     <button class="gemini-chip" onclick="filterSuggestionsCat('buy', this)">⚡ Mua & Lợi nhuận</button>
                     <button class="gemini-chip" onclick="filterSuggestionsCat('risk', this)">🚨 Quản trị rủi ro</button>
-                    <button class="gemini-chip" onclick="filterSuggestionsCat('safe', this)">🎯 Tích sản & Chiến lược</button>
+                    <button class="gemini-chip" onclick="filterSuggestionsCat('safe', this)">🎯 Tích sản & Chiến
+                        lược</button>
                 </div>
 
                 <div class="gemini-cat-section" data-section="summary">
                     <div class="gemini-cat-title">📊 Tổng quan & Sức khỏe Danh mục</div>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('summary', 'Tóm tắt tổng quan sức khỏe danh mục')"><span class="gemini-curved-arrow">↳</span> Tóm tắt tổng quan sức khỏe danh mục</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('compare', 'So sánh hiệu suất HOT STOCK vs WEALTH STOCK')"><span class="gemini-curved-arrow">↳</span> So sánh hiệu suất HOT STOCK vs WEALTH STOCK</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('vni', 'Đánh giá tổng quan tác động biến động VN-Index')"><span class="gemini-curved-arrow">↳</span> Đánh giá tổng quan tác động biến động VN-Index</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('winratio', 'Thống kê tỷ lệ thắng / thua các mã hiện tại')"><span class="gemini-curved-arrow">↳</span> Thống kê tỷ lệ thắng / thua các mã hiện tại</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('sector', 'Top nhóm ngành đang dẫn dắt dòng tiền')"><span class="gemini-curved-arrow">↳</span> Top nhóm ngành đang dẫn dắt dòng tiền</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('summary', 'Tóm tắt tổng quan sức khỏe danh mục')"><span
+                            class="gemini-curved-arrow">↳</span> Tóm tắt tổng quan sức khỏe danh mục</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('compare', 'So sánh hiệu suất HOT STOCK vs WEALTH STOCK')"><span
+                            class="gemini-curved-arrow">↳</span> So sánh hiệu suất HOT STOCK vs WEALTH STOCK</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('vni', 'Đánh giá tổng quan tác động biến động VN-Index')"><span
+                            class="gemini-curved-arrow">↳</span> Đánh giá tổng quan tác động biến động VN-Index</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('winratio', 'Thống kê tỷ lệ thắng / thua các mã hiện tại')"><span
+                            class="gemini-curved-arrow">↳</span> Thống kê tỷ lệ thắng / thua các mã hiện tại</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('sector', 'Top nhóm ngành đang dẫn dắt dòng tiền')"><span
+                            class="gemini-curved-arrow">↳</span> Top nhóm ngành đang dẫn dắt dòng tiền</button>
                 </div>
 
                 <div class="gemini-cat-section" data-section="buy">
                     <div class="gemini-cat-title">⚡ Khuyến nghị Mua & Lợi Nhuận</div>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('return', 'Top cổ phiếu Lợi nhuận kỳ vọng cao nhất')"><span class="gemini-curved-arrow">↳</span> Top cổ phiếu Lợi nhuận kỳ vọng cao nhất</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('buy', 'Các mã có tín hiệu Mua / Hold tốt nhất')"><span class="gemini-curved-arrow">↳</span> Các mã có tín hiệu Mua / Hold tốt nhất</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('breakout', 'Mã nào có dư địa Bứt phá (Breakout) mạnh nhất?')"><span class="gemini-curved-arrow">↳</span> Mã nào có dư địa Bứt phá (Breakout) mạnh nhất?</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('cashflow', 'Top cổ phiếu đón sóng dòng tiền ngắn hạn')"><span class="gemini-curved-arrow">↳</span> Top cổ phiếu đón sóng dòng tiền ngắn hạn</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('techbuy', 'Mã nào có điểm mua chuẩn kỹ thuật hôm nay?')"><span class="gemini-curved-arrow">↳</span> Mã nào có điểm mua chuẩn kỹ thuật hôm nay?</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('return', 'Top cổ phiếu Lợi nhuận kỳ vọng cao nhất')"><span
+                            class="gemini-curved-arrow">↳</span> Top cổ phiếu Lợi nhuận kỳ vọng cao nhất</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('buy', 'Các mã có tín hiệu Mua / Hold tốt nhất')"><span
+                            class="gemini-curved-arrow">↳</span> Các mã có tín hiệu Mua / Hold tốt nhất</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('breakout', 'Mã nào có dư địa Bứt phá (Breakout) mạnh nhất?')"><span
+                            class="gemini-curved-arrow">↳</span> Mã nào có dư địa Bứt phá (Breakout) mạnh nhất?</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('cashflow', 'Top cổ phiếu đón sóng dòng tiền ngắn hạn')"><span
+                            class="gemini-curved-arrow">↳</span> Top cổ phiếu đón sóng dòng tiền ngắn hạn</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('techbuy', 'Mã nào có điểm mua chuẩn kỹ thuật hôm nay?')"><span
+                            class="gemini-curved-arrow">↳</span> Mã nào có điểm mua chuẩn kỹ thuật hôm nay?</button>
                 </div>
 
                 <div class="gemini-cat-section" data-section="risk">
                     <div class="gemini-cat-title">🚨 Quản trị Rủi ro & Cảnh báo Bán</div>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('risk', 'Mã nào sát mốc Stoploss kỷ luật nhất?')"><span class="gemini-curved-arrow">↳</span> Mã nào sát mốc Stoploss kỷ luật nhất?</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('sell', 'Danh sách cổ phiếu Cân nhắc Bán / Cắt lỗ')"><span class="gemini-curved-arrow">↳</span> Danh sách cổ phiếu Cân nhắc Bán / Cắt lỗ</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('highrisk', 'Mã nào có mức độ rủi ro điều chỉnh cao nhất?')"><span class="gemini-curved-arrow">↳</span> Mã nào có mức độ rủi ro điều chỉnh cao nhất?</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('violatestop', 'Cảnh báo cổ phiếu vi phạm vùng an toàn')"><span class="gemini-curved-arrow">↳</span> Cảnh báo cổ phiếu vi phạm vùng an toàn</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('alloc', 'Gợi ý phân bổ tỷ trọng Tiền mặt / Cổ phiếu an toàn')"><span class="gemini-curved-arrow">↳</span> Gợi ý phân bổ tỷ trọng Tiền mặt / Cổ phiếu an toàn</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('risk', 'Mã nào sát mốc Stoploss kỷ luật nhất?')"><span
+                            class="gemini-curved-arrow">↳</span> Mã nào sát mốc Stoploss kỷ luật nhất?</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('sell', 'Danh sách cổ phiếu Cân nhắc Bán / Cắt lỗ')"><span
+                            class="gemini-curved-arrow">↳</span> Danh sách cổ phiếu Cân nhắc Bán / Cắt lỗ</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('highrisk', 'Mã nào có mức độ rủi ro điều chỉnh cao nhất?')"><span
+                            class="gemini-curved-arrow">↳</span> Mã nào có mức độ rủi ro điều chỉnh cao nhất?</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('violatestop', 'Cảnh báo cổ phiếu vi phạm vùng an toàn')"><span
+                            class="gemini-curved-arrow">↳</span> Cảnh báo cổ phiếu vi phạm vùng an toàn</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('alloc', 'Gợi ý phân bổ tỷ trọng Tiền mặt / Cổ phiếu an toàn')"><span
+                            class="gemini-curved-arrow">↳</span> Gợi ý phân bổ tỷ trọng Tiền mặt / Cổ phiếu an
+                        toàn</button>
                 </div>
 
                 <div class="gemini-cat-section" data-section="safe">
                     <div class="gemini-cat-title">🎯 Tích sản & Chiến lược Đầu tư</div>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('safe', 'Top cổ phiếu an toàn tối ưu cho Tích sản')"><span class="gemini-curved-arrow">↳</span> Top cổ phiếu an toàn tối ưu cho Tích sản</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('capitalplan', 'Gợi ý chiến lược giải ngân phân bổ vốn')"><span class="gemini-curved-arrow">↳</span> Gợi ý chiến lược giải ngân phân bổ vốn</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('vn30div', 'Top cổ phiếu VN30 cổ tức bền vững')"><span class="gemini-curved-arrow">↳</span> Top cổ phiếu VN30 cổ tức bền vững</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('protectprofit', 'Chiến lược bảo vệ lợi nhuận khi thị trường chỉnh')"><span class="gemini-curved-arrow">↳</span> Chiến lược bảo vệ lợi nhuận khi thị trường chỉnh</button>
-                    <button class="gemini-suggest-item" onclick="handlePromptClick('defensive', 'Gợi ý danh mục phòng thủ cho nhà đầu tư')"><span class="gemini-curved-arrow">↳</span> Gợi ý danh mục phòng thủ cho nhà đầu tư</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('safe', 'Top cổ phiếu an toàn tối ưu cho Tích sản')"><span
+                            class="gemini-curved-arrow">↳</span> Top cổ phiếu an toàn tối ưu cho Tích sản</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('capitalplan', 'Gợi ý chiến lược giải ngân phân bổ vốn')"><span
+                            class="gemini-curved-arrow">↳</span> Gợi ý chiến lược giải ngân phân bổ vốn</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('vn30div', 'Top cổ phiếu VN30 cổ tức bền vững')"><span
+                            class="gemini-curved-arrow">↳</span> Top cổ phiếu VN30 cổ tức bền vững</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('protectprofit', 'Chiến lược bảo vệ lợi nhuận khi thị trường chỉnh')"><span
+                            class="gemini-curved-arrow">↳</span> Chiến lược bảo vệ lợi nhuận khi thị trường
+                        chỉnh</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('defensive', 'Gợi ý danh mục phòng thủ cho nhà đầu tư')"><span
+                            class="gemini-curved-arrow">↳</span> Gợi ý danh mục phòng thủ cho nhà đầu tư</button>
                 </div>
             </div>
 
@@ -774,15 +886,31 @@
         <!-- Official Gemini Floating Input Card (Exact Google Workspace Design) -->
         <div class="gemini-input-wrapper">
             <div class="gemini-input-card">
-                <input type="text" id="copilot-input" class="gemini-input" placeholder="Hỏi Gemini..." onkeydown="if(event.key==='Enter') handleCopilotSubmit()" />
+                <input type="text" id="copilot-input" class="gemini-input" placeholder="Hỏi Gemini..."
+                    onkeydown="if(event.key==='Enter') handleCopilotSubmit()" />
                 <div class="gemini-input-toolbar">
                     <div class="gemini-tools-right">
-                        <button class="gemini-mic-btn" id="copilot-mic-btn" title="Nói bằng giọng nói (Tiếng Việt)">🎙️</button>
-                        <button class="gemini-send-btn" id="copilot-send-btn" onclick="handleCopilotSubmit()" title="Gửi">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                        <button class="gemini-mic-btn" id="copilot-mic-btn"
+                            title="Nói bằng giọng nói (Tiếng Việt)">🎙️</button>
+                        <button class="gemini-send-btn" id="copilot-send-btn" onclick="handleCopilotSubmit()"
+                            title="Gửi">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5">
+                                <path d="M12 19V5M5 12l7-7 7 7" />
+                            </svg>
                         </button>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MACRO NEWS PAGE (Apple TV Style) - Hidden by default ===== -->
+    <div id="macro-news-page" class="macro-news-page" style="display: none;">
+        <div class="macro-news-container">
+            <div class="macro-loading">
+                <div class="macro-loading-spinner"></div>
+                <p>Đang tải Thông tin Vĩ mô...</p>
             </div>
         </div>
     </div>
@@ -796,7 +924,8 @@
 
     <!-- Scroll to Top Button -->
     <button class="scroll-top-btn" id="scroll-top-btn" title="Lên đầu trang">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
             <polyline points="18 15 12 9 6 15"></polyline>
         </svg>
     </button>
@@ -805,6 +934,9 @@
     <div id="toast-container"></div>
 
     <script src="watchlist.js"></script>
+    <script src="macro-images-data.js"></script>
+    <script src="macro-news.js"></script>
     <script src="app.js"></script>
 </body>
+
 </html>

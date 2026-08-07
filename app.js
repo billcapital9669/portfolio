@@ -1574,6 +1574,32 @@ function switchCategory(cat) {
         btn.classList.toggle('active', btn.dataset.cat === cat);
     });
 
+    // ===== Handle Macro News category =====
+    const commandCenter = document.getElementById('command-center');
+    const mainContent = document.querySelector('.main-content');
+    const macroPage = document.getElementById('macro-news-page');
+    const copilotPanel = document.querySelector('.copilot-panel');
+
+    if (cat === 'macro') {
+        // Hide stock analysis UI
+        if (commandCenter) commandCenter.style.display = 'none';
+        if (mainContent) mainContent.style.display = 'none';
+        if (copilotPanel) copilotPanel.style.display = 'none';
+        // Show macro news page
+        if (macroPage) {
+            macroPage.style.display = 'block';
+            renderMacroNewsPage();
+        }
+        return; // Don't run stock-related rendering
+    }
+
+    // ===== Hot / Wealth categories =====
+    // Restore stock analysis UI
+    if (commandCenter) commandCenter.style.display = '';
+    if (mainContent) mainContent.style.display = '';
+    if (copilotPanel) copilotPanel.style.display = '';
+    if (macroPage) macroPage.style.display = 'none';
+
     if (cat === 'hot') {
         portfolioData = hotPortfolioData;
         advisoryData = hotAdvisoryData;
@@ -1619,9 +1645,10 @@ function switchCategory(cat) {
     updateCommandCenter();
 }
 
+
 // Classify recommendation
 function classifyRec(rec) {
-    const r = rec.toLowerCase();
+    const r = (rec || '').toLowerCase();
     if (r.includes('nắm giữ') || r.includes('mua')) return 'buy';
     if (r.includes('bán') || r.includes('cân nhắc bán')) return 'sell';
     if (r.includes('theo dõi')) return 'watch';
@@ -2651,6 +2678,56 @@ document.addEventListener('DOMContentLoaded', () => {
 let currentFSFilter = 'all';
 let currentFSDatasource = null;
 
+function showMatrixFullscreenStockPopover(s, x, y) {
+    const popover = document.getElementById('matrix-fs-popover');
+    if (!popover) return;
+
+    document.getElementById('pop-fs-ticker').textContent = s.ticker;
+    document.getElementById('pop-fs-sector').textContent = s.sector || 'N/A';
+    document.getElementById('pop-fs-price').textContent = s.currentPrice ? formatPrice(s.currentPrice) : '--';
+    document.getElementById('pop-fs-target').textContent = s.targetPrice ? formatPrice(s.targetPrice) : (s.sellRange || '--');
+    document.getElementById('pop-fs-return').textContent = s.expectedReturn !== null && s.expectedReturn !== undefined ? formatPercent(s.expectedReturn) : '--';
+    document.getElementById('pop-fs-stoploss').textContent = s.stopLoss ? formatPrice(s.stopLoss) : '--';
+
+    const isBuy = isFsStockBuy(s);
+    const isDiamond = (s.expectedReturn || 0) >= 15 && isBuy;
+    const tagEl = document.getElementById('pop-fs-quadrant-tag');
+    if (tagEl) {
+        if (isDiamond) { tagEl.textContent = '💎 Kim Cương'; tagEl.style.background = 'rgba(16,185,129,0.2)'; tagEl.style.color = '#10b981'; }
+        else if ((s.expectedReturn || 0) >= 15) { tagEl.textContent = '🚀 Tăng Trưởng'; tagEl.style.background = 'rgba(59,130,246,0.2)'; tagEl.style.color = '#3b82f6'; }
+        else if (isBuy) { tagEl.textContent = '🛡️ Phòng Thủ'; tagEl.style.background = 'rgba(139,92,246,0.2)'; tagEl.style.color = '#8b5cf6'; }
+        else { tagEl.textContent = '⚠️ Cảnh Báo'; tagEl.style.background = 'rgba(239,68,68,0.2)'; tagEl.style.color = '#ef4444'; }
+    }
+
+    const detailBtn = document.getElementById('pop-fs-detail-btn');
+    if (detailBtn) detailBtn.href = `stock-detail.html?ticker=${s.ticker}`;
+
+    const container = popover.offsetParent || document.querySelector('.matrix-fs-body');
+    const cWidth = container ? container.clientWidth : 300;
+    const cHeight = container ? container.clientHeight : 400;
+
+    let popX = x + 15;
+    let popY = y - 40;
+    if (popX + 250 > cWidth) popX = Math.max(10, x - 250);
+    if (popY + 220 > cHeight) popY = Math.max(10, cHeight - 230);
+    if (popY < 10) popY = 10;
+
+    popover.style.left = `${popX}px`;
+    popover.style.top = `${popY}px`;
+
+    popover.classList.remove('hidden');
+}
+
+function hideMatrixFullscreenStockPopover() {
+    const popover = document.getElementById('matrix-fs-popover');
+    if (popover) popover.classList.add('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const closeFsBtn = document.getElementById('popover-fs-close-btn');
+    if (closeFsBtn) closeFsBtn.addEventListener('click', hideMatrixFullscreenStockPopover);
+});
+
 function toggleMatrixFullscreen(cardId) {
     const overlay = document.getElementById('matrix-fs-overlay');
     if (!overlay) return;
@@ -2662,11 +2739,22 @@ function toggleMatrixFullscreen(cardId) {
 function closeMatrixFullscreen() {
     const overlay = document.getElementById('matrix-fs-overlay');
     if (overlay) overlay.classList.add('hidden');
+    hideMatrixFullscreenStockPopover();
 }
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeMatrixFullscreen();
 });
+
+// portfolioData items have no .recommendation (only .profitPercent); advisoryData
+// items have .recommendation but often no .profitPercent. Classify using whichever
+// field is actually present so the fullscreen matrix works for both data sources.
+function isFsStockBuy(s) {
+    return s.recommendation !== undefined ? classifyRec(s.recommendation) === 'buy' : (s.profitPercent || 0) >= 0;
+}
+function isFsStockSell(s) {
+    return s.recommendation !== undefined ? classifyRec(s.recommendation) === 'sell' : (s.profitPercent || 0) < 0;
+}
 
 function renderFullscreenMatrixChart(dataSource) {
     const ctx = document.getElementById('chart-matrix-fullscreen');
@@ -2676,13 +2764,13 @@ function renderFullscreenMatrixChart(dataSource) {
     const dataList = dataSource || advisoryData;
     let filtered = dataList;
     if (currentFSFilter === 'diamond') {
-        filtered = dataList.filter(s => (s.expectedReturn || 0) >= 15 && classifyRec(s.recommendation) === 'buy');
+        filtered = dataList.filter(s => (s.expectedReturn || 0) >= 15 && isFsStockBuy(s));
     } else if (currentFSFilter === 'rocket') {
-        filtered = dataList.filter(s => (s.expectedReturn || 0) >= 15 && classifyRec(s.recommendation) !== 'buy');
+        filtered = dataList.filter(s => (s.expectedReturn || 0) >= 15 && !isFsStockBuy(s));
     } else if (currentFSFilter === 'shield') {
-        filtered = dataList.filter(s => (s.expectedReturn || 0) < 15 && classifyRec(s.recommendation) === 'buy');
+        filtered = dataList.filter(s => (s.expectedReturn || 0) < 15 && isFsStockBuy(s));
     } else if (currentFSFilter === 'warning') {
-        filtered = dataList.filter(s => (s.expectedReturn || 0) < 15 && classifyRec(s.recommendation) === 'sell');
+        filtered = dataList.filter(s => (s.expectedReturn || 0) < 15 && isFsStockSell(s));
     }
 
     const bubbleData = filtered.map((s, idx) => {
@@ -2704,7 +2792,7 @@ function renderFullscreenMatrixChart(dataSource) {
                 data: bubbleData,
                 backgroundColor: bubbleData.map((d) => {
                     const ret = d.y;
-                    const isBuy = classifyRec(d.stock.recommendation) === 'buy';
+                    const isBuy = isFsStockBuy(d.stock);
                     if (ret >= 15 && isBuy) return 'rgba(16, 185, 129, 0.85)';
                     if (ret >= 15) return 'rgba(59, 130, 246, 0.85)';
                     if (isBuy) return 'rgba(139, 92, 246, 0.85)';
@@ -2712,7 +2800,7 @@ function renderFullscreenMatrixChart(dataSource) {
                 }),
                 borderColor: bubbleData.map((d) => {
                     const ret = d.y;
-                    const isBuy = classifyRec(d.stock.recommendation) === 'buy';
+                    const isBuy = isFsStockBuy(d.stock);
                     if (ret >= 15 && isBuy) return '#10b981';
                     if (ret >= 15) return '#3b82f6';
                     if (isBuy) return '#8b5cf6';
@@ -2725,6 +2813,19 @@ function renderFullscreenMatrixChart(dataSource) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            onClick: (e, elements) => {
+                if (elements.length > 0) {
+                    const index = elements[0].index;
+                    const item = bubbleData[index];
+                    if (item && item.stock) {
+                        const clickX = elements[0].element.x;
+                        const clickY = elements[0].element.y;
+                        showMatrixFullscreenStockPopover(item.stock, clickX, clickY);
+                    }
+                } else {
+                    hideMatrixFullscreenStockPopover();
+                }
+            },
             plugins: {
                 legend: { display: false },
                 tooltip: {
@@ -2741,7 +2842,8 @@ function renderFullscreenMatrixChart(dataSource) {
                                 `Ngành: ${d.stock.sector || 'Khác'}`,
                                 `Giá HT: ${formatPrice(d.x)}`,
                                 `LN Kỳ vọng: ${d.y.toFixed(1)}%`,
-                                `Khuyến nghị: ${d.stock.recommendation || 'Theo dõi'}`
+                                `Khuyến nghị: ${d.stock.recommendation || 'Theo dõi'}`,
+                                `👉 Click để xem Popover`
                             ];
                         }
                     }
@@ -2809,7 +2911,7 @@ function renderMatrixAdvisoryChart() {
                 data: bubbleData,
                 backgroundColor: bubbleData.map((d) => {
                     const ret = d.y;
-                    const isBuy = classifyRec(d.stock.recommendation) === 'buy';
+                    const isBuy = isFsStockBuy(d.stock);
                     if (ret >= 15 && isBuy) return 'rgba(16, 185, 129, 0.85)';
                     if (ret >= 15) return 'rgba(59, 130, 246, 0.85)';
                     if (isBuy) return 'rgba(139, 92, 246, 0.85)';
@@ -2817,7 +2919,7 @@ function renderMatrixAdvisoryChart() {
                 }),
                 borderColor: bubbleData.map((d) => {
                     const ret = d.y;
-                    const isBuy = classifyRec(d.stock.recommendation) === 'buy';
+                    const isBuy = isFsStockBuy(d.stock);
                     if (ret >= 15 && isBuy) return '#10b981';
                     if (ret >= 15) return '#3b82f6';
                     if (isBuy) return '#8b5cf6';
@@ -3114,7 +3216,7 @@ function processAIQuery(query) {
             topReturn.map((top, idx) => `${idx+1}. <strong>${top.ticker}</strong>: Kỳ vọng <strong style="color:#10b981">+${formatPercent(top.expectedReturn)}</strong> (Giá HT: ${formatPrice(top.currentPrice)} $\\rightarrow$ Mục tiêu: ${formatPrice(top.targetPrice || top.sellRange)})`).join('<br>') +
             `<br><br>💡 <em>Chiến lược Gemini AI: Đây là nhóm cổ phiếu bứt phá mạnh nhất về biên lợi nhuận kỳ vọng.</em>`;
     }
-    else if (q === 'buy' || q.includes('tín hiệu mua') || q.includes('hold tốt')) {
+    else if (q === 'buy' || q.includes('tín hiệu mua') || q.includes('hold tốt') || q.includes('mua')) {
         const topBuys = allAdvisory.filter(s => classifyRec(s.recommendation) === 'buy').sort((a,b) => (b.expectedReturn || 0) - (a.expectedReturn || 0)).slice(0, 5);
         response = `⚡ <strong>Các Mã Cổ phiếu có Tín hiệu MUA / HOLD Tốt Nhất</strong>:<br>` +
             topBuys.map((b, idx) => `${idx+1}. <strong>${b.ticker}</strong> (${b.sector || 'Khác'}) — Giá HT: <strong>${formatPrice(b.currentPrice)}</strong> | Kỳ vọng: <strong style="color:#10b981">+${formatPercent(b.expectedReturn)}</strong>`).join('<br>') +
@@ -3191,7 +3293,7 @@ function processAIQuery(query) {
             `• <strong>VCB</strong>: Ngân hàng số 1 Việt Nam, duy trì trả cổ tức đều đặn.<br>` +
             `• <strong>HPG</strong>: Tập đoàn Hòa Phát với sản lượng thép đầu ngành.`;
     }
-    else if (q === 'protectprofit' || q.includes('bảo vệ')) {
+    else if (q === 'protectprofit' || q.includes('bảo vệ') || q.includes('chốt lời')) {
         response = `🔒 <strong>Chiến lược Bảo vệ Lợi nhuận Khi Thị trường Chỉnh</strong>:<br>` +
             `• Nâng mốc Chặn lãi (Trailing Stop) lên dần theo đà tăng của cổ phiếu.<br>` +
             `• Khi cổ phiếu đạt mức lợi nhuận > 20%, chốt lời chủ động 30-50% để hiện thực hóa nguồn vốn.`;
@@ -3274,22 +3376,6 @@ function setupAICopilot() {
                 appendChatMessage('user', promptText);
                 processAIQuery(promptKey);
             }
-        });
-    });
-
-    // Bind Category Filter Chips inside All Suggestions View
-    document.querySelectorAll('.gemini-chip').forEach(chip => {
-        chip.addEventListener('click', () => {
-            document.querySelectorAll('.gemini-chip').forEach(c => c.classList.remove('active'));
-            chip.classList.add('active');
-            const cat = chip.dataset.cat;
-            document.querySelectorAll('.gemini-cat-section').forEach(sec => {
-                if (cat === 'all' || sec.dataset.section === cat) {
-                    sec.style.display = 'flex';
-                } else {
-                    sec.style.display = 'none';
-                }
-            });
         });
     });
 
