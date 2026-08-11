@@ -3,6 +3,21 @@
 
 <head>
     <meta charset="UTF-8">
+    <!-- Runs before the browser gets a chance to restore the previous
+         scroll position on reload — this page's content loads in async
+         (portfolio fetch, macro news fetch, images...), so the page is
+         much shorter at the moment the browser would normally restore
+         scroll, and it ends up clamped near the bottom of that short
+         page instead of where the user actually was. Forcing 'manual'
+         plus an explicit scroll-to-top makes every reload start clean
+         at the top instead. -->
+    <script>
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        window.scrollTo(0, 0);
+        window.addEventListener('load', () => window.scrollTo(0, 0));
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stock Analytics Pro | Phân Tích Danh Mục Đầu Tư</title>
     <meta name="description"
@@ -55,6 +70,10 @@
                     <button class="cat-btn" data-cat="macro" id="cat-btn-macro">
                         <span class="cat-icon">📰</span>
                         <span class="cat-text">THÔNG TIN VĨ MÔ</span>
+                    </button>
+                    <button class="cat-btn" data-cat="spotlight" id="cat-btn-spotlight">
+                        <span class="cat-icon">🔦</span>
+                        <span class="cat-text">SPOTLIGHT</span>
                     </button>
                 </div>
                 <div class="header-right">
@@ -781,7 +800,7 @@
                         <span class="gemini-curved-arrow">↳</span> Tóm tắt tổng quan sức khỏe danh mục
                     </button>
                     <button class="gemini-suggest-item gemini-view-all-item" onclick="openAllSuggestionsView()">
-                        <span class="gemini-curved-arrow">≡</span> <strong>Xem tất cả đề xuất (20)</strong>
+                        <span class="gemini-curved-arrow">≡</span> <strong>Xem tất cả đề xuất (30)</strong>
                     </button>
                 </div>
             </div>
@@ -796,6 +815,10 @@
                     <button class="gemini-chip" onclick="filterSuggestionsCat('risk', this)">🚨 Quản trị rủi ro</button>
                     <button class="gemini-chip" onclick="filterSuggestionsCat('safe', this)">🎯 Tích sản & Chiến
                         lược</button>
+                    <button class="gemini-chip" onclick="filterSuggestionsCat('macro', this)">📰 Thông tin Vĩ
+                        mô</button>
+                    <button class="gemini-chip" onclick="filterSuggestionsCat('spotlight', this)">🔦
+                        Spotlight</button>
                 </div>
 
                 <div class="gemini-cat-section" data-section="summary">
@@ -875,6 +898,44 @@
                         onclick="handlePromptClick('defensive', 'Gợi ý danh mục phòng thủ cho nhà đầu tư')"><span
                             class="gemini-curved-arrow">↳</span> Gợi ý danh mục phòng thủ cho nhà đầu tư</button>
                 </div>
+
+                <div class="gemini-cat-section" data-section="macro">
+                    <div class="gemini-cat-title">📰 Thông tin Vĩ mô</div>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('macro', 'Tin tức Vĩ mô mới nhất hôm nay')"><span
+                            class="gemini-curved-arrow">↳</span> Tin tức Vĩ mô mới nhất hôm nay</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('macrosang', 'Tin Vĩ mô buổi Sáng gần nhất')"><span
+                            class="gemini-curved-arrow">↳</span> Tin Vĩ mô buổi Sáng gần nhất</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('macrochieu', 'Tin Vĩ mô buổi Chiều gần nhất')"><span
+                            class="gemini-curved-arrow">↳</span> Tin Vĩ mô buổi Chiều gần nhất</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('macrocount', 'Đã có bao nhiêu bản tin Vĩ mô')"><span
+                            class="gemini-curved-arrow">↳</span> Đã có bao nhiêu bản tin Vĩ mô</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('macroopen', 'Mở trang Thông tin Vĩ mô đầy đủ')"><span
+                            class="gemini-curved-arrow">↳</span> Mở trang Thông tin Vĩ mô đầy đủ</button>
+                </div>
+
+                <div class="gemini-cat-section" data-section="spotlight">
+                    <div class="gemini-cat-title">🔦 Spotlight Vĩ mô & Doanh nghiệp</div>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('spotlight', 'Spotlight hôm nay có gì')"><span
+                            class="gemini-curved-arrow">↳</span> Spotlight hôm nay có gì</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('spotlightneg', 'Tin tiêu cực nổi bật trong Spotlight hôm nay')"><span
+                            class="gemini-curved-arrow">↳</span> Tin tiêu cực nổi bật trong Spotlight hôm nay</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('spotlightdn', 'Tin Doanh nghiệp nổi bật trong Spotlight')"><span
+                            class="gemini-curved-arrow">↳</span> Tin Doanh nghiệp nổi bật trong Spotlight</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('spotlightdividend', 'Thông báo cổ tức mới nhất từ Spotlight')"><span
+                            class="gemini-curved-arrow">↳</span> Thông báo cổ tức mới nhất từ Spotlight</button>
+                    <button class="gemini-suggest-item"
+                        onclick="handlePromptClick('spotlightopen', 'Mở trang Spotlight đầy đủ')"><span
+                            class="gemini-curved-arrow">↳</span> Mở trang Spotlight đầy đủ</button>
+                </div>
             </div>
 
             <!-- VIEW 3: CHAT STREAM CONTAINER -->
@@ -915,6 +976,16 @@
         </div>
     </div>
 
+    <!-- ===== SPOTLIGHT PAGE - Hidden by default ===== -->
+    <div id="spotlight-page" class="macro-news-page" style="display: none;">
+        <div class="macro-news-container">
+            <div class="macro-loading">
+                <div class="macro-loading-spinner"></div>
+                <p>Đang tải Spotlight...</p>
+            </div>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="footer">
         <div class="container">
@@ -936,6 +1007,7 @@
     <script src="watchlist.js"></script>
     <script src="macro-images-data.js"></script>
     <script src="macro-news.js"></script>
+    <script src="spotlight.js"></script>
     <script src="app.js"></script>
 </body>
 

@@ -197,6 +197,30 @@ const SESSION_ICONS = {
     'Chiều': '🌆',
 };
 
+// ===== Topic auto-tagging (keyword match against the title — the sheet =====
+// ===== has no dedicated "chủ đề" column, so this is an approximation, =====
+// ===== not a curated taxonomy) =====
+const MACRO_TOPICS = [
+    { id: 'bds', name: 'Bất động sản', icon: '🏢', keywords: ['bất động sản', 'chung cư', 'đất nền', 'nhà ở', 'condotel'] },
+    { id: 'bank', name: 'Ngân hàng - Tín dụng', icon: '🏦', keywords: ['ngân hàng', 'tín dụng', 'nhnn', 'cho vay', 'tiền gửi', 'nợ xấu'] },
+    { id: 'stock', name: 'Chứng khoán', icon: '📈', keywords: ['chứng khoán', 'cổ phiếu', 'vn-index', 'vnindex', 'hose', 'hnx', 'upcom', 'khối ngoại', 'thanh khoản'] },
+    { id: 'rate', name: 'Lãi suất - Tỷ giá', icon: '💱', keywords: ['lãi suất', 'tỷ giá', 'ngoại tệ', 'usd', 'lạm phát', 'fed'] },
+    { id: 'invest', name: 'Đầu tư công - Hạ tầng', icon: '🏗️', keywords: ['đầu tư công', 'giải ngân', 'hạ tầng', 'cao tốc', 'sân bay'] },
+    { id: 'trade', name: 'Xuất nhập khẩu', icon: '🚢', keywords: ['xuất khẩu', 'nhập khẩu', 'thương mại', 'thuế quan'] },
+    { id: 'biz', name: 'Doanh nghiệp - Lợi nhuận', icon: '💼', keywords: ['doanh nghiệp', 'lợi nhuận', 'báo cáo tài chính', 'kết quả kinh doanh'] },
+    { id: 'energy', name: 'Năng lượng - Dầu khí', icon: '⚡', keywords: ['dầu', 'xăng', 'điện', 'năng lượng', 'opec'] },
+    { id: 'global', name: 'Quốc tế', icon: '🌍', keywords: ['mỹ', 'trung quốc', 'châu âu', 'quốc tế', 'toàn cầu', 'ecb'] },
+];
+const MACRO_TOPIC_OTHER = { id: 'other', name: 'Khác', icon: '📰' };
+
+function getMacroTopic(title) {
+    const t = (title || '').toLowerCase();
+    for (const topic of MACRO_TOPICS) {
+        if (topic.keywords.some(k => t.includes(k))) return topic;
+    }
+    return MACRO_TOPIC_OTHER;
+}
+
 // ===== Image lookup =====
 // Checks, in order: (1) the Apps Script live cache (window.MACRO_IMG_CACHE,
 // populated by fetchMacroImageFromAppsScript — the primary path, works from
@@ -437,6 +461,7 @@ function parseMacroRows(rows) {
 
         const author = col3.trim();
         const linkRaw = col5.replace(/\r?\n/g, ' ').trim();
+        const topic = getMacroTopic(title);
 
         results.push({
             date: currentDate,
@@ -446,6 +471,9 @@ function parseMacroRows(rows) {
             link: linkRaw,
             image: getMacroImage(currentDate, session),
             dateObj: parseDateVN(currentDate),
+            topicId: topic.id,
+            topicName: topic.name,
+            topicIcon: topic.icon,
         });
     }
 
@@ -576,7 +604,7 @@ async function renderMacroNewsPage() {
     let html = '';
 
     // ===== INTRO SECTION (alone, full width) =====
-    html += `<section class="macro-intro-section macro-animate-in">${renderMacroInfoPanel()}</section>`;
+    html += `<section class="macro-intro-section macro-fade-section">${renderMacroInfoPanel()}</section>`;
 
     // ===== LATEST NEWS SECTION (2 full-width posters) =====
     html += renderLatestSection(latestItems);
@@ -590,6 +618,10 @@ async function renderMacroNewsPage() {
         html += renderCarouselSection('🌆 Tin tức Buổi Chiều', afternoonItems, 'afternoon');
     }
 
+    // ===== TOPIC SECTION (browse by chủ đề) — sits right above the =====
+    // ===== timeline, since both are "browse the full history" tools =====
+    html += renderTopicSection(macroNewsData);
+
     // All news timeline
     html += renderTimelineSection(macroNewsData);
 
@@ -602,9 +634,9 @@ async function renderMacroNewsPage() {
     // Initialize carousel drag-to-scroll
     initCarouselScroll();
 
-    // Reveal each section as the user scrolls to it, instead of animating
-    // everything in at once right after load.
-    initMacroScrollReveal(container);
+    // Wire up the fade-in/fade-out observer for the freshly-rendered
+    // sections (see initMacroFadeSections below).
+    initMacroFadeSections();
 
     // Fill in from the local IndexedDB cache first (fast, no network), then
     // fall back to live Apps Script fetches for whatever's still missing.
@@ -617,29 +649,50 @@ async function renderMacroNewsPage() {
     }
 }
 
-// ===== Scroll-triggered reveal — only when actually scrolled to, both =====
-// ===== directions (scrolling down reveals what's below and hides what's =====
-// ===== above; scrolling up hides what's below and brings back what's   =====
-// ===== above) =====
-// No positive bottom margin here on purpose — a section must genuinely
-// enter the viewport before it's marked visible, it's not pre-triggered
-// early. The -15% bottom margin shrinks the effective viewport slightly so
-// a section needs to scroll a bit further up than "just barely touching
-// the edge" before it counts, which reads as more deliberate. 'visible' is
-// toggled both ways (never unobserved) so leaving a section's viewport —
-// in either direction — hides it again.
-function initMacroScrollReveal(container) {
-    const els = container.querySelectorAll('.macro-animate-in');
+// ===== Section fade in/out — native IntersectionObserver, not a =====
+// ===== hand-rolled scroll-position calculation =====
+// A hand-rolled "opacity = f(getBoundingClientRect())" computed on every
+// 'scroll' event went through several revisions this session and kept
+// coming back reversed/one-directional in practice, likely from some
+// interaction between the per-tick math and the browser's own scroll/
+// layout timing that don't show up just reading the formula. Instead of
+// re-deriving that by hand again, this uses IntersectionObserver — the
+// browser's own primitive for exactly this question, and one that is
+// inherently and reliably bidirectional (isIntersecting flips true/false
+// symmetrically whichever way the target crosses the observed region,
+// verified across all browsers, not something this app has to get right
+// itself).
+//
+// rootMargin '-25% 0px -50% 0px' shrinks the observed region down to a
+// thin band from 25% to 50% of the viewport height. A section counts as
+// "in" only while some part of it overlaps that band, "out" once it's
+// either still below the band (hidden until scrolled to) or has scrolled
+// entirely above it. That's a much narrower window than "anywhere in the
+// top half" — with a wide band, a short section (e.g. the intro panel)
+// could still be sitting in the lower part of the top half, still
+// "intersecting" and fully visible, at the same time the next section's
+// top had already climbed into the SAME wide band from below and started
+// showing too — both fully opaque together instead of one taking over
+// from the other. The band only applies to sections short enough to
+// realistically clear it while still readable — see the Timeline section
+// (renderTimelineSection), which deliberately opts out of this fade
+// entirely since it can grow arbitrarily tall.
+//
+// Toggles .macro-fade-visible, which is a plain CSS opacity transition
+// (see index.css) — no per-frame inline style writes, so there's nothing
+// here for a transition to fight/lag behind.
+function initMacroFadeSections() {
+    const sections = document.querySelectorAll('.macro-fade-section');
     if (!('IntersectionObserver' in window)) {
-        els.forEach(el => el.classList.add('visible'));
+        sections.forEach(el => el.classList.add('macro-fade-visible'));
         return;
     }
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
-            entry.target.classList.toggle('visible', entry.isIntersecting);
+            entry.target.classList.toggle('macro-fade-visible', entry.isIntersecting);
         });
-    }, { threshold: 0, rootMargin: '0px 0px -15% 0px' });
-    els.forEach(el => observer.observe(el));
+    }, { rootMargin: '-25% 0px -50% 0px', threshold: 0 });
+    sections.forEach(el => observer.observe(el));
 }
 
 // ===== Latest News Section (2 most recent items, full width) =====
@@ -651,7 +704,7 @@ function initMacroScrollReveal(container) {
 function renderLatestSection(items) {
     const date = items.length > 0 ? items[0].date : '';
     let html = `
-    <section class="macro-latest-section macro-animate-in">
+    <section class="macro-latest-section macro-fade-section">
         <div class="macro-hero-header">
             <span class="macro-hero-badge">
                 <span class="macro-hero-badge-dot"></span>
@@ -676,6 +729,139 @@ function renderLatestSection(items) {
     </section>`;
 
     return html;
+}
+
+// ===== Topic Section (browse by chủ đề — click a chip to expand its =====
+// ===== suggested images below it) =====
+// Topics are auto-tagged from the title (see getMacroTopic), not a
+// curated field, so this groups by that approximation rather than a
+// guaranteed-accurate taxonomy.
+// null = no chip expanded yet (nothing shown until the user picks one).
+let macroSelectedTopic = null;
+
+function macroGroupByTopic(items) {
+    const groups = {};
+    items.forEach(item => {
+        const id = item.topicId;
+        if (!groups[id]) groups[id] = { name: item.topicName, icon: item.topicIcon, items: [] };
+        groups[id].items.push(item);
+    });
+    return groups;
+}
+
+// 'other' (catch-all, no keyword matched) sorts last regardless of count —
+// it's the least specific bucket, so it reads better as the fallback at the
+// bottom of the list than mixed in among the real topics by size.
+function macroSortTopicIds(groups) {
+    return Object.keys(groups).sort((a, b) => {
+        if (a === 'other') return 1;
+        if (b === 'other') return -1;
+        return groups[b].items.length - groups[a].items.length;
+    });
+}
+
+function renderTopicSection(items) {
+    const groups = macroGroupByTopic(items);
+    const topicIds = macroSortTopicIds(groups);
+    if (topicIds.length === 0) return '';
+
+    // Keep the current selection only if that topic still exists (e.g.
+    // after a refresh) — otherwise stay collapsed rather than guessing one.
+    if (macroSelectedTopic && !groups[macroSelectedTopic]) {
+        macroSelectedTopic = null;
+    }
+
+    let html = `
+    <section class="macro-topic-section macro-fade-section">
+        <h2 class="macro-section-title">🏷️ Phân chia theo chủ đề</h2>
+        <div class="macro-topic-chips">`;
+
+    topicIds.forEach(id => {
+        const g = groups[id];
+        html += `<button type="button" class="macro-topic-chip${id === macroSelectedTopic ? ' active' : ''}" data-topic="${id}" onclick="toggleMacroTopic('${id}')">${g.icon} ${g.name} <span class="macro-topic-count">${g.items.length}</span></button>`;
+    });
+
+    html += `
+        </div>
+        <div class="macro-topic-grid-wrap${macroSelectedTopic ? ' open' : ''}" id="macro-topic-grid-wrap">
+            <div class="macro-topic-panel">
+                <div class="macro-topic-nav-row">
+                    <div class="macro-carousel-nav">
+                        <button type="button" class="macro-carousel-btn" onclick="scrollMacroTopicGrid(-1)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+                        </button>
+                        <button type="button" class="macro-carousel-btn" onclick="scrollMacroTopicGrid(1)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="macro-carousel-track macro-topic-track" id="macro-topic-grid">${macroSelectedTopic ? renderMacroTopicGrid(groups[macroSelectedTopic].items) : ''}</div>
+            </div>
+        </div>
+    </section>`;
+
+    return html;
+}
+
+function renderMacroTopicGrid(items) {
+    if (items.length === 0) return `<p class="macro-timeline-empty">Không có tin thuộc chủ đề này.</p>`;
+    // Plain 'macro-card' — same size as the Sáng/Chiều carousel cards
+    // (flex: 0 0 200px, 9:16). Renders every item in the topic (not just a
+    // preview) since the prev/next arrows are the whole point of scrolling
+    // through it — capping the list was what made them dead-end after one
+    // click with more images left unreachable.
+    return items.map((item, idx) => {
+        const gradIdx = Math.abs(hashStr(item.title + item.date)) % MACRO_GRADIENTS.length;
+        const grad = MACRO_GRADIENTS[gradIdx];
+        const gradStyle = `linear-gradient(145deg, ${grad[0]}, ${grad[1]}, ${grad[2]})`;
+        const bgStyle = item.image
+            ? `url('${item.image}') center/cover no-repeat, ${gradStyle}`
+            : gradStyle;
+        return renderNewsCard(item, bgStyle, idx);
+    }).join('');
+}
+
+// Prev/next buttons above the topic track — same step logic as
+// scrollMacroCarousel, minus the marquee-pause handling (this track has no
+// ambient auto-scroll to fight with).
+function scrollMacroTopicGrid(direction) {
+    const track = document.getElementById('macro-topic-grid');
+    if (!track) return;
+    const cardWidth = track.querySelector('.macro-card')?.offsetWidth || 200;
+    const scrollAmount = cardWidth * 2 + 32;
+    track.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
+}
+
+// Clicking a chip pops the suggested images open below the chip row;
+// clicking the already-active chip again collapses it back. The wrap
+// element (id=macro-topic-grid-wrap) drives the springy open/close
+// animation (see .macro-topic-grid-wrap in index.css); the inner grid
+// (id=macro-topic-grid) just holds the card markup.
+function toggleMacroTopic(topicId) {
+    macroSelectedTopic = (macroSelectedTopic === topicId) ? null : topicId;
+
+    document.querySelectorAll('.macro-topic-chip').forEach(el => {
+        el.classList.toggle('active', el.dataset.topic === macroSelectedTopic);
+    });
+
+    const wrap = document.getElementById('macro-topic-grid-wrap');
+    const grid = document.getElementById('macro-topic-grid');
+    if (!wrap || !grid) return;
+
+    if (!macroSelectedTopic) {
+        wrap.classList.remove('open');
+        return;
+    }
+
+    const groups = macroGroupByTopic(macroNewsData);
+    const g = groups[macroSelectedTopic];
+    if (!g) return;
+
+    grid.innerHTML = renderMacroTopicGrid(g.items);
+    wrap.classList.add('open');
+    // Same on-demand image fetch as everywhere else — a topic expanded into
+    // view for the first time may include items never scrolled to before.
+    ensureMacroImagesFromAppsScript(g.items);
 }
 
 // Static "about" panel — 2-column layout (now that it's a full-width
@@ -719,7 +905,7 @@ function renderMacroInfoPanel() {
 // ===== Carousel Section (Older News) =====
 function renderCarouselSection(title, items, id) {
     let html = `
-    <section class="macro-carousel-section macro-animate-in">
+    <section class="macro-carousel-section macro-fade-section">
         <div class="macro-carousel-header">
             <h2 class="macro-carousel-title">${title}</h2>
             <div class="macro-carousel-nav">
@@ -807,9 +993,24 @@ function renderTimelineSection(items) {
         macroTimelineSelectedMonth = monthKeys[0] || '';
     }
 
+    // No .macro-fade-section on the SECTION itself on purpose — it can
+    // grow arbitrarily tall (every date group, all history) and it's the
+    // last thing on the page, so fading the whole thing as one block would
+    // either trigger while the user is still reading further down inside
+    // it, or never trigger at all since there's nothing after it to scroll
+    // to. Instead: the header (title + month picker) gets its own fade;
+    // the #macro-timeline-body wrapper (id stays stable across month
+    // switches, only its innerHTML is replaced) also gets one — mainly so
+    // .macro-timeline::before, the connecting vertical line, fades in/out
+    // together with it instead of always sitting there at full opacity
+    // regardless of which date groups are currently shown; and each
+    // individual .macro-timeline-group (one per date, bounded height)
+    // gets its own fade too — see renderMacroTimelineBody. So the
+    // reveal-as-you-scroll effect still applies throughout, just piece by
+    // piece rather than to the whole history at once.
     return `
-    <section class="macro-timeline-section macro-animate-in">
-        <div class="macro-timeline-header">
+    <section class="macro-timeline-section">
+        <div class="macro-timeline-header macro-fade-section">
             <div class="macro-timeline-title-group">
                 <h2 class="macro-section-title">📅 Dòng thời gian tin tức</h2>
                 <div class="macro-month-dropdown">
@@ -823,7 +1024,7 @@ function renderTimelineSection(items) {
                 </div>
             </div>
         </div>
-        <div class="macro-timeline" id="macro-timeline-body">${renderMacroTimelineBody(items, macroTimelineSelectedMonth)}</div>
+        <div class="macro-timeline macro-fade-section" id="macro-timeline-body">${renderMacroTimelineBody(items, macroTimelineSelectedMonth)}</div>
     </section>`;
 }
 
@@ -871,7 +1072,7 @@ function renderMacroTimelineBody(items, monthKey) {
             return a.session === 'Sáng' ? -1 : 1;
         });
         html += `
-            <div class="macro-timeline-group macro-animate-in visible">
+            <div class="macro-timeline-group macro-fade-section">
                 <div class="macro-timeline-date">
                     <div class="macro-timeline-dot"></div>
                     <span>${formatDateDisplay(date)}</span>
@@ -910,6 +1111,12 @@ function onMacroMonthChange(monthKey) {
     const body = document.getElementById('macro-timeline-body');
     if (!body) return;
     body.innerHTML = renderMacroTimelineBody(macroNewsData, monthKey);
+    // The freshly-created .macro-timeline-group divs need their own
+    // IntersectionObserver entries — initMacroFadeSections() re-queries
+    // .macro-fade-section fresh each call, so this just picks up the new
+    // ones (existing sections elsewhere on the page get harmlessly
+    // re-observed too).
+    initMacroFadeSections();
     // Newly-shown items may still be missing an image (e.g. never scrolled
     // to before) — same live-fetch/DOM-patch path as everywhere else.
     ensureMacroImagesFromAppsScript(macroNewsData);

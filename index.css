@@ -2579,35 +2579,27 @@ body.dark-theme .command-center {
     color: var(--text-muted, #94a3b8);
 }
 
-/* ===== Animate In/Out (bidirectional — fades AND slides both when a  =====
-   ===== section scrolls into view and when it scrolls back out of it) ===== */
-.macro-animate-in {
+/* Section fade in/out, driven by initMacroFadeSections (IntersectionObserver)
+   in macro-news.js rather than a scroll-position calculation — see that
+   function for why. Plain CSS transition; nothing writes to these
+   elements' style on a per-scroll-tick basis, so there's nothing for it
+   to fight/lag behind. */
+.macro-fade-section {
     opacity: 0;
-    transform: translateY(50px) scale(0.98);
-    filter: blur(2px);
-    transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-                transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-                filter 0.55s ease;
+    transition: opacity 0.5s ease;
 }
 
-.macro-animate-in.visible {
+.macro-fade-section.macro-fade-visible {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
 }
 
 /* ===================================================================
    HERO SECTION - Intro panel (alone) + Latest News (full-width posters)
    =================================================================== */
-/* Fills most of the first screen on purpose — otherwise, on tall enough
-   windows, the top of .macro-latest-section would already be peeking into
-   view at scroll position 0, and the reveal-on-scroll observer would fire
-   for it immediately instead of only once the user actually scrolls down. */
 .macro-intro-section {
-    min-height: 82vh;
     display: flex;
     align-items: center;
-    margin-bottom: 40px;
+    margin-bottom: 16px;
 }
 
 .macro-intro-section .macro-info-panel {
@@ -2615,7 +2607,7 @@ body.dark-theme .command-center {
 }
 
 .macro-latest-section {
-    margin-bottom: 40px;
+    margin-bottom: 16px;
 }
 
 .macro-hero-header {
@@ -2679,19 +2671,20 @@ body.dark-theme .command-center {
 }
 
 /* Slide in from outside edges — only once .macro-latest-section is
-   actually scrolled into view (see initMacroScrollReveal), not on page
-   load. Odd/even alternate left/right so the pair converges inward. */
-.macro-latest-section:not(.visible) .macro-card-latest:nth-child(odd) {
+   actually scrolled into view (see initMacroFadeSections in
+   macro-news.js), not on page load. Odd/even alternate left/right so the
+   pair converges inward. */
+.macro-latest-section:not(.macro-fade-visible) .macro-card-latest:nth-child(odd) {
     transform: translateX(-90px);
     opacity: 0;
 }
 
-.macro-latest-section:not(.visible) .macro-card-latest:nth-child(even) {
+.macro-latest-section:not(.macro-fade-visible) .macro-card-latest:nth-child(even) {
     transform: translateX(90px);
     opacity: 0;
 }
 
-.macro-latest-section.visible .macro-card-latest {
+.macro-latest-section.macro-fade-visible .macro-card-latest {
     transform: translateX(0);
     opacity: 1;
 }
@@ -2727,6 +2720,14 @@ body.dark-theme .command-center {
    an inline SVG watermark (soft grid + line-chart squiggle in a warm
    orange) instead of a flat card, for a more "fintech dashboard" feel —
    no external image request, so no CORS/hotlink risk either. */
+/* This panel's background is a fixed light "fintech dashboard" watermark
+   by design — it does NOT switch with the site's dark theme (see body.
+   dark-theme's variable overrides). Every text/border rule below is
+   therefore pinned to fixed light-mode colors on purpose, not var(...):
+   using the theme variables here (as most of the rest of the site does)
+   would flip text to near-white in dark mode while this panel's
+   background stays light, making it unreadable — that's what happened
+   before this was pinned. */
 .macro-info-panel {
     position: relative;
     display: flex;
@@ -2736,9 +2737,9 @@ body.dark-theme .command-center {
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='260' viewBox='0 0 320 260'%3E%3Cg stroke='%23f97316' stroke-width='1' opacity='0.10'%3E%3Cline x1='0' y1='40' x2='320' y2='40'/%3E%3Cline x1='0' y1='95' x2='320' y2='95'/%3E%3Cline x1='0' y1='150' x2='320' y2='150'/%3E%3Cline x1='0' y1='205' x2='320' y2='205'/%3E%3Cline x1='60' y1='0' x2='60' y2='260'/%3E%3Cline x1='140' y1='0' x2='140' y2='260'/%3E%3Cline x1='220' y1='0' x2='220' y2='260'/%3E%3Cline x1='300' y1='0' x2='300' y2='260'/%3E%3C/g%3E%3Cpath d='M0 210 L45 175 L90 190 L140 115 L190 140 L240 70 L290 95 L320 60' fill='none' stroke='%23f97316' stroke-width='3' opacity='0.18'/%3E%3Cpath d='M0 210 L45 175 L90 190 L140 115 L190 140 L240 70 L290 95 L320 60 L320 260 L0 260 Z' fill='%23f97316' opacity='0.06' stroke='none'/%3E%3Ccircle cx='140' cy='115' r='5' fill='%23f97316' opacity='0.32'/%3E%3Ccircle cx='240' cy='70' r='5' fill='%23f97316' opacity='0.32'/%3E%3C/svg%3E")
             bottom right / 320px no-repeat,
         linear-gradient(135deg, #fff7ed 0%, #ffffff 60%);
-    border: 1px solid var(--border-color, #e2e8f0);
+    border: 1px solid #e2e8f0;
     border-radius: 20px;
-    box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0,0,0,0.07));
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07);
     padding: 40px 44px;
 }
 
@@ -2773,7 +2774,7 @@ body.dark-theme .command-center {
     font-family: 'Inter', sans-serif;
     font-size: 2.2rem;
     font-weight: 800;
-    color: var(--text-primary, #1e293b);
+    color: #1e293b;
     margin-bottom: 18px;
     letter-spacing: -0.5px;
 }
@@ -2782,7 +2783,7 @@ body.dark-theme .command-center {
     font-family: 'Inter', sans-serif;
     font-size: 1.15rem;
     font-weight: 600;
-    color: var(--text-primary, #1e293b);
+    color: #1e293b;
     line-height: 1.6;
     margin-bottom: 20px;
 }
@@ -2795,7 +2796,7 @@ body.dark-theme .command-center {
     font-size: 1.02rem;
     font-style: italic;
     font-weight: 500;
-    color: var(--text-secondary, #64748b);
+    color: #64748b;
     line-height: 1.65;
     margin-bottom: 24px;
 }
@@ -2807,13 +2808,13 @@ body.dark-theme .command-center {
     gap: 8px;
     background: #ffffff;
     border: 1px solid rgba(249, 115, 22, 0.3);
-    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.06));
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     padding: 10px 20px;
     border-radius: 100px;
     font-family: 'Inter', sans-serif;
     font-size: 0.98rem;
     font-weight: 500;
-    color: var(--text-secondary, #64748b);
+    color: #64748b;
 }
 
 .macro-info-badge strong {
@@ -2853,7 +2854,7 @@ body.dark-theme .command-center {
     font-family: 'Inter', sans-serif;
     font-size: 1.08rem;
     font-weight: 700;
-    color: var(--text-primary, #1e293b);
+    color: #1e293b;
     margin-bottom: 6px;
 }
 
@@ -2861,15 +2862,189 @@ body.dark-theme .command-center {
     font-family: 'Inter', sans-serif;
     font-size: 0.95rem;
     font-weight: 500;
-    color: var(--text-secondary, #64748b);
+    color: #64748b;
     line-height: 1.55;
+}
+
+/* Spotlight's own intro panel — same base structure as .macro-info-panel
+   (macro-news's intro), re-skinned indigo instead of orange so the two
+   product pages don't look like copies of each other. Most rules here only
+   override color (accent, tinted borders/backgrounds, the watermark's
+   fill); the feature-card rules also switch to an icon-beside-title row
+   layout, since Spotlight has 3 cards to macro-news's 2 and stacking the
+   icon above the title on each one costs more vertical space than it's
+   worth here. */
+.spotlight-info-panel {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='260' viewBox='0 0 320 260'%3E%3Cg stroke='%236366f1' stroke-width='1' opacity='0.10'%3E%3Cline x1='0' y1='40' x2='320' y2='40'/%3E%3Cline x1='0' y1='95' x2='320' y2='95'/%3E%3Cline x1='0' y1='150' x2='320' y2='150'/%3E%3Cline x1='0' y1='205' x2='320' y2='205'/%3E%3Cline x1='60' y1='0' x2='60' y2='260'/%3E%3Cline x1='140' y1='0' x2='140' y2='260'/%3E%3Cline x1='220' y1='0' x2='220' y2='260'/%3E%3Cline x1='300' y1='0' x2='300' y2='260'/%3E%3C/g%3E%3Cpath d='M0 210 L45 175 L90 190 L140 115 L190 140 L240 70 L290 95 L320 60' fill='none' stroke='%236366f1' stroke-width='3' opacity='0.18'/%3E%3Cpath d='M0 210 L45 175 L90 190 L140 115 L190 140 L240 70 L290 95 L320 60 L320 260 L0 260 Z' fill='%236366f1' opacity='0.06' stroke='none'/%3E%3Ccircle cx='140' cy='115' r='5' fill='%236366f1' opacity='0.32'/%3E%3Ccircle cx='240' cy='70' r='5' fill='%236366f1' opacity='0.32'/%3E%3C/svg%3E")
+            bottom right / 320px no-repeat,
+        linear-gradient(135deg, #eef2ff 0%, #ffffff 60%);
+}
+
+.spotlight-info-panel .macro-info-kicker {
+    color: #6366f1;
+}
+
+.spotlight-info-panel .macro-info-badge {
+    border-color: rgba(99, 102, 241, 0.3);
+}
+
+.spotlight-info-panel .macro-info-badge strong {
+    color: #6366f1;
+}
+
+.spotlight-info-panel .macro-info-feature-card {
+    border-color: rgba(99, 102, 241, 0.18);
+    /* Icon sits beside the title instead of stacked above it (3 cards
+       here vs. macro-news's 2, so the extra vertical space stacking
+       costs matters more) — icon + title on one row, description
+       wrapping below spanning the full card width. */
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.spotlight-info-panel .macro-info-feature-icon {
+    background: rgba(99, 102, 241, 0.14);
+    margin-bottom: 0;
+    flex-shrink: 0;
+}
+
+.spotlight-info-panel .macro-info-feature-body {
+    min-width: 0;
+}
+
+.spotlight-info-panel .macro-info-feature-title {
+    margin-bottom: 4px;
+}
+
+/* ===================================================================
+   TOPIC SECTION - Browse by chủ đề (chips; click one to expand its
+   suggested images below, sits right above the Timeline section)
+   =================================================================== */
+.macro-topic-section {
+    margin-bottom: 16px;
+}
+
+.macro-topic-section .macro-section-title {
+    margin-bottom: 18px;
+}
+
+/* Fixed 3-column grid (not flex-wrap) so each row holds exactly 3 chips —
+   the last row just leaves empty cells instead of stretching its chips
+   wider to fill the gap (see the mobile overrides below for narrower
+   screens, where 3 per row would be too cramped). */
+.macro-topic-chips {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.macro-topic-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text-primary, #1e293b);
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 100px;
+    padding: 12px 20px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.macro-topic-chip:hover {
+    border-color: rgba(99, 102, 241, 0.4);
+    transform: translateY(-1px);
+}
+
+.macro-topic-chip.active {
+    background: #6366f1;
+    border-color: #6366f1;
+    color: #ffffff;
+}
+
+/* Superscript-style count — smaller and raised above the label baseline,
+   not a separate badge pill. align-self (not vertical-align, which flex
+   items ignore) is what actually lifts it inside the inline-flex chip. */
+.macro-topic-count {
+    align-self: flex-start;
+    position: relative;
+    top: -2px;
+    font-size: 0.65em;
+    font-weight: 700;
+    opacity: 0.65;
+}
+
+/* Collapsed by default (no topic picked) — pops open with a springy
+   overshoot when a chip is clicked (see toggleMacroTopic), collapses with
+   a plain ease back to nothing. Uses the "animate to auto height" grid
+   trick (0fr -> 1fr) instead of a fixed max-height, so it works no matter
+   how many cards the topic ends up rendering. */
+.macro-topic-grid-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.35s ease;
+}
+
+.macro-topic-grid-wrap.open {
+    grid-template-rows: 1fr;
+    margin-top: 20px;
+    transition: grid-template-rows 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Inner wrapper carries the fade/rise+overshoot "pop", staggered slightly
+   after the wrap's height reveal starts, so it reads as the panel bursting
+   up out of the opening space rather than just sliding down. */
+.macro-topic-panel {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.macro-topic-grid-wrap.open .macro-topic-panel {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition: opacity 0.35s ease 0.1s, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s;
+}
+
+.macro-topic-nav-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+}
+
+/* Same card size as the Sáng/Chiều carousels (.macro-card's own flex: 0 0
+   200px, aspect-ratio 9/16 — no override needed here), scrolled the same
+   way: prev/next buttons reuse .macro-carousel-btn, and the track carries
+   .macro-carousel-track too so initCarouselScroll() wires up click-drag
+   scrolling on it for free, same as every other carousel on this page. */
+.macro-topic-track {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 4px 16px;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    cursor: grab;
+}
+
+.macro-topic-track::-webkit-scrollbar {
+    display: none;
 }
 
 /* ===================================================================
    CAROUSEL SECTION - Apple TV Horizontal Scroll
    =================================================================== */
 .macro-carousel-section {
-    margin-bottom: 48px;
+    margin-bottom: 16px;
 }
 
 .macro-carousel-header {
@@ -3069,8 +3244,8 @@ body.dark-theme .command-center {
    TIMELINE SECTION - News Timeline
    =================================================================== */
 .macro-timeline-section {
-    margin-top: 60px;
-    padding-top: 40px;
+    margin-top: 16px;
+    padding-top: 16px;
     border-top: 1px solid var(--border-color, #e2e8f0);
 }
 
@@ -3258,7 +3433,7 @@ body.dark-theme .command-center {
 .macro-tl-overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.82) 100%);
+    background: linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.35) 30%, rgba(0,0,0,0.92) 100%);
 }
 
 .macro-tl-badge {
@@ -3299,6 +3474,186 @@ body.dark-theme .command-center {
     margin: 0;
     max-width: 80%;
     text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+
+/* ===================================================================
+   SPOTLIGHT PAGE - additions specific to spotlight.js (everything else
+   on that page reuses the macro-* classes above as-is)
+   =================================================================== */
+.spotlight-today-row {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+/* Hero image tile — reuses .macro-card-bg as a child purely for its
+   ::after darkening gradient (see index.css above), while the image
+   itself sits on this element's own background so it isn't locked into
+   .macro-card's 200px/9:16 carousel sizing. */
+.spotlight-today-card {
+    position: relative;
+    flex: 1 1 360px;
+    max-width: 420px;
+    aspect-ratio: 3 / 4;
+    border-radius: 20px;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0,0,0,0.07));
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.spotlight-today-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg, 0 10px 25px -5px rgba(0,0,0,0.18));
+}
+
+.spotlight-today-date-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 1;
+    padding: 6px 14px;
+    border-radius: 100px;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.spotlight-today-summary {
+    flex: 1 1 360px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.spotlight-summary-group {
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 16px;
+    padding: 16px 20px;
+}
+
+.spotlight-summary-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.spotlight-summary-label.positive { color: #10b981; }
+.spotlight-summary-label.negative { color: #ef4444; }
+
+.spotlight-summary-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.spotlight-summary-list li {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text-secondary, #64748b);
+    line-height: 1.5;
+    padding-left: 14px;
+    position: relative;
+}
+
+.spotlight-summary-list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.6em;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.5;
+}
+
+/* Group-filter and ticker-search results — same flat list style either way */
+.spotlight-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.spotlight-list-item {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.spotlight-list-item:hover {
+    background: var(--bg-card-hover, #f8faff);
+}
+
+.spotlight-list-date {
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted, #94a3b8);
+}
+
+.spotlight-list-ticker {
+    flex-shrink: 0;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #6366f1;
+}
+
+.spotlight-list-content {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-primary, #1e293b);
+    line-height: 1.5;
+}
+
+.spotlight-ticker-input {
+    width: 100%;
+    max-width: 360px;
+    font-family: 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary, #1e293b);
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 100px;
+    padding: 11px 20px;
+    margin-bottom: 16px;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.spotlight-ticker-input:focus {
+    border-color: #6366f1;
+}
+
+@media (max-width: 768px) {
+    .spotlight-today-card {
+        max-width: 100%;
+        aspect-ratio: 4 / 3;
+    }
+
+    .spotlight-list-item {
+        flex-wrap: wrap;
+        gap: 4px 12px;
+    }
 }
 
 /* ===================================================================
@@ -3509,9 +3864,22 @@ body.dark-theme .command-center {
         font-size: 0.95rem;
         max-width: 100%;
     }
+
+    .macro-topic-chips {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .macro-topic-chip {
+        font-size: 1.05rem;
+        padding: 9px 15px;
+    }
 }
 
 @media (max-width: 480px) {
+    .macro-topic-chips {
+        grid-template-columns: 1fr;
+    }
+
     .macro-card.macro-card-latest {
         flex: 1 1 100%;
     }
