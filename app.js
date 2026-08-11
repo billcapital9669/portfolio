@@ -1574,22 +1574,24 @@ function switchCategory(cat) {
         btn.classList.toggle('active', btn.dataset.cat === cat);
     });
 
-    // ===== Handle Macro News category =====
+    // ===== Handle Macro News / Spotlight categories (full-page takeovers, =====
+    // ===== same "hide stock UI, show one image-digest page" shape) =====
     const commandCenter = document.getElementById('command-center');
     const mainContent = document.querySelector('.main-content');
     const macroPage = document.getElementById('macro-news-page');
+    const spotlightPage = document.getElementById('spotlight-page');
     const copilotPanel = document.querySelector('.copilot-panel');
 
-    if (cat === 'macro') {
+    if (cat === 'macro' || cat === 'spotlight') {
         // Hide stock analysis UI
         if (commandCenter) commandCenter.style.display = 'none';
         if (mainContent) mainContent.style.display = 'none';
         if (copilotPanel) copilotPanel.style.display = 'none';
-        // Show macro news page
-        if (macroPage) {
-            macroPage.style.display = 'block';
-            renderMacroNewsPage();
-        }
+        // Show only the matching page
+        if (macroPage) macroPage.style.display = cat === 'macro' ? 'block' : 'none';
+        if (spotlightPage) spotlightPage.style.display = cat === 'spotlight' ? 'block' : 'none';
+        if (cat === 'macro') renderMacroNewsPage();
+        else renderSpotlightPage();
         return; // Don't run stock-related rendering
     }
 
@@ -1599,6 +1601,7 @@ function switchCategory(cat) {
     if (mainContent) mainContent.style.display = '';
     if (copilotPanel) copilotPanel.style.display = '';
     if (macroPage) macroPage.style.display = 'none';
+    if (spotlightPage) spotlightPage.style.display = 'none';
 
     if (cat === 'hot') {
         portfolioData = hotPortfolioData;
@@ -3130,7 +3133,7 @@ function speakText(text) {
     window.speechSynthesis.speak(utterance);
 }
 
-function processAIQuery(query) {
+async function processAIQuery(query) {
     const q = (query || '').toLowerCase().trim();
     let response = '';
 
@@ -3165,6 +3168,160 @@ function processAIQuery(query) {
             `• <strong>Lợi nhuận Kỳ vọng / Biến động:</strong> <strong>${returnText}</strong><br>` +
             `💡 <em>Đánh giá từ Gemini AI: ${recCls === 'sell' ? 'Cổ phiếu đang chịu áp lực điều chỉnh hoặc vi phạm vùng rủi ro, nên ưu tiên hạ tỷ trọng kỷ luật.' : recCls === 'buy' ? 'Cổ phiếu duy trì đà tăng trưởng tích cực, có thể canh tích lũy tại các vùng hỗ trợ.' : 'Cổ phiếu đang tích lũy đi ngang, khuyến nghị kiên nhẫn quan sát tín hiệu thanh khoản.'}</em>` +
             `<br><a href="stock-detail.html?ticker=${s.ticker}" class="msg-action-btn">Xem trang luận điểm đầy đủ ${s.ticker} ➔</a>`;
+
+        // Also surface any recent SPOTLIGHT mentions of this same ticker —
+        // lazy-loads spotlightData the same way the Spotlight page itself
+        // does (fetchSpotlightList, from spotlight.js) if the user hasn't
+        // opened that tab yet this session, so the chat can answer this
+        // even cold.
+        try {
+            if (!spotlightLoaded) {
+                const list = await fetchSpotlightList();
+                spotlightData = list.slice().sort((a, b) => parseDateVN(b.date) - parseDateVN(a.date));
+                spotlightLoaded = true;
+            }
+            const mentions = [];
+            (spotlightData || []).forEach(day => {
+                [...day.doanhnghiep.tichcuc, ...day.doanhnghiep.tieucuc, ...day.muaban].forEach(it => {
+                    if (it.ticker === matchedTicker) mentions.push({ date: day.date, content: it.content });
+                });
+            });
+            if (mentions.length > 0) {
+                response += `<br><br>🔦 <strong>Từ Spotlight gần đây:</strong><br>` +
+                    mentions.slice(0, 3).map(m => `• <strong>${m.date}</strong>: ${m.content}`).join('<br>');
+            }
+        } catch (e) {
+            console.warn('[Gemini chat] Spotlight lookup failed:', e.message);
+        }
+    }
+    else if (q === 'macrosang') {
+        try {
+            if (!macroNewsLoaded) { macroNewsData = await fetchMacroNews(); macroNewsLoaded = true; }
+            const item = (macroNewsData || []).find(n => n.session === 'Sáng');
+            response = item
+                ? `🌅 <strong>Tin Vĩ mô buổi Sáng gần nhất</strong> (${item.date}):<br>• ${item.title}` +
+                  `<br><br><a href="#" onclick="document.getElementById('cat-btn-macro')?.click();return false;" class="msg-action-btn">Xem trang Thông tin Vĩ mô ➔</a>`
+                : `🌅 Chưa có tin Vĩ mô buổi Sáng nào trong dữ liệu hiện có.`;
+        } catch (e) {
+            response = `📰 Không tải được dữ liệu Thông tin Vĩ mô lúc này, thử lại sau nhé.`;
+        }
+    }
+    else if (q === 'macrochieu') {
+        try {
+            if (!macroNewsLoaded) { macroNewsData = await fetchMacroNews(); macroNewsLoaded = true; }
+            const item = (macroNewsData || []).find(n => n.session === 'Chiều');
+            response = item
+                ? `🌆 <strong>Tin Vĩ mô buổi Chiều gần nhất</strong> (${item.date}):<br>• ${item.title}` +
+                  `<br><br><a href="#" onclick="document.getElementById('cat-btn-macro')?.click();return false;" class="msg-action-btn">Xem trang Thông tin Vĩ mô ➔</a>`
+                : `🌆 Chưa có tin Vĩ mô buổi Chiều nào trong dữ liệu hiện có.`;
+        } catch (e) {
+            response = `📰 Không tải được dữ liệu Thông tin Vĩ mô lúc này, thử lại sau nhé.`;
+        }
+    }
+    else if (q === 'macrocount') {
+        try {
+            if (!macroNewsLoaded) { macroNewsData = await fetchMacroNews(); macroNewsLoaded = true; }
+            const total = (macroNewsData || []).length;
+            response = total > 0
+                ? `📊 <strong>Kho dữ liệu Thông tin Vĩ mô</strong>:<br>• Tổng cộng <strong>${total} bản tin</strong> (2 tin/ngày: Sáng & Chiều).<br>• Bản mới nhất: <strong>${macroNewsData[0].date} (${macroNewsData[0].session})</strong>.`
+                : `📊 Chưa có dữ liệu Thông tin Vĩ mô lúc này.`;
+        } catch (e) {
+            response = `📰 Không tải được dữ liệu Thông tin Vĩ mô lúc này, thử lại sau nhé.`;
+        }
+    }
+    else if (q === 'macroopen' || q === 'macro' || q.includes('vĩ mô')) {
+        try {
+            if (!macroNewsLoaded) {
+                macroNewsData = await fetchMacroNews();
+                macroNewsLoaded = true;
+            }
+            if (!macroNewsData || macroNewsData.length === 0) {
+                response = `📰 Chưa có dữ liệu Thông tin Vĩ mô lúc này. Vui lòng thử lại sau.`;
+            } else {
+                const latest = macroNewsData.slice(0, 3);
+                response = `📰 <strong>Thông tin Vĩ mô mới nhất</strong>:<br>` +
+                    latest.map(n => `• <strong>${n.date} (${n.session})</strong>: ${n.title}`).join('<br>') +
+                    `<br><br>💡 <em>Bấm vào nút bên dưới để xem đầy đủ, kèm ảnh tổng hợp từng buổi.</em>` +
+                    `<br><a href="#" onclick="document.getElementById('cat-btn-macro')?.click();return false;" class="msg-action-btn">Xem trang Thông tin Vĩ mô ➔</a>`;
+            }
+        } catch (e) {
+            response = `📰 Không tải được dữ liệu Thông tin Vĩ mô lúc này, thử lại sau nhé.`;
+        }
+    }
+    else if (q === 'spotlightneg') {
+        try {
+            if (!spotlightLoaded) {
+                const list = await fetchSpotlightList();
+                spotlightData = list.slice().sort((a, b) => parseDateVN(b.date) - parseDateVN(a.date));
+                spotlightLoaded = true;
+            }
+            const today = (spotlightData || []).find(d => d.directUrl) || (spotlightData || [])[0];
+            const items = today ? [...today.vimo.tieucuc, ...today.doanhnghiep.tieucuc.map(it => it.ticker ? `${it.ticker}: ${it.content}` : it.content)] : [];
+            response = items.length > 0
+                ? `❤️ <strong>Tin tiêu cực nổi bật ngày ${today.date}</strong>:<br>` + items.slice(0, 5).map(t => `• ${t}`).join('<br>')
+                : `❤️ Chưa có tin tiêu cực nào trong bản Spotlight gần nhất.`;
+        } catch (e) {
+            response = `🔦 Không tải được dữ liệu Spotlight lúc này, thử lại sau nhé.`;
+        }
+    }
+    else if (q === 'spotlightdn') {
+        try {
+            if (!spotlightLoaded) {
+                const list = await fetchSpotlightList();
+                spotlightData = list.slice().sort((a, b) => parseDateVN(b.date) - parseDateVN(a.date));
+                spotlightLoaded = true;
+            }
+            const today = (spotlightData || []).find(d => d.directUrl) || (spotlightData || [])[0];
+            const items = today ? [...today.doanhnghiep.tichcuc, ...today.doanhnghiep.tieucuc] : [];
+            response = items.length > 0
+                ? `🏢 <strong>Tin Doanh nghiệp nổi bật ngày ${today.date}</strong>:<br>` +
+                  items.slice(0, 5).map(it => `• ${it.ticker ? `<strong>${it.ticker}</strong>: ` : ''}${it.content}`).join('<br>')
+                : `🏢 Chưa có tin Doanh nghiệp nào trong bản Spotlight gần nhất.`;
+        } catch (e) {
+            response = `🔦 Không tải được dữ liệu Spotlight lúc này, thử lại sau nhé.`;
+        }
+    }
+    else if (q === 'spotlightdividend') {
+        try {
+            if (!spotlightLoaded) {
+                const list = await fetchSpotlightList();
+                spotlightData = list.slice().sort((a, b) => parseDateVN(b.date) - parseDateVN(a.date));
+                spotlightLoaded = true;
+            }
+            const today = (spotlightData || []).find(d => d.directUrl) || (spotlightData || [])[0];
+            const items = today ? today.muaban : [];
+            response = items.length > 0
+                ? `📝 <strong>Mua bán - Phát hành - Cổ tức ngày ${today.date}</strong>${today.exDividendDate ? ` (GDKHQ ${today.exDividendDate})` : ''}:<br>` +
+                  items.map(it => `• ${it.ticker ? `<strong>${it.ticker}</strong>: ` : ''}${it.content}`).join('<br>')
+                : `📝 Chưa có thông báo mua bán / cổ tức nào trong bản Spotlight gần nhất.`;
+        } catch (e) {
+            response = `🔦 Không tải được dữ liệu Spotlight lúc này, thử lại sau nhé.`;
+        }
+    }
+    else if (q === 'spotlightopen' || q === 'spotlight' || q.includes('spotlight')) {
+        try {
+            if (!spotlightLoaded) {
+                const list = await fetchSpotlightList();
+                spotlightData = list.slice().sort((a, b) => parseDateVN(b.date) - parseDateVN(a.date));
+                spotlightLoaded = true;
+            }
+            const today = spotlightData && spotlightData.find(d => d.directUrl) || (spotlightData || [])[0];
+            if (!today) {
+                response = `🔦 Chưa có dữ liệu Spotlight lúc này. Vui lòng thử lại sau.`;
+            } else {
+                const topVimo = today.vimo.tichcuc[0];
+                const topNeg = today.vimo.tieucuc[0];
+                const dnCount = today.doanhnghiep.tichcuc.length + today.doanhnghiep.tieucuc.length;
+                response = `🔦 <strong>SPOTLIGHT Vĩ mô & Doanh nghiệp ngày ${today.date}</strong>:<br>` +
+                    (topVimo ? `• 💚 <strong>Vĩ mô tích cực:</strong> ${topVimo}<br>` : '') +
+                    (topNeg ? `• ❤️ <strong>Vĩ mô tiêu cực:</strong> ${topNeg}<br>` : '') +
+                    `• 🏢 <strong>Doanh nghiệp:</strong> ${dnCount} tin trong ngày<br>` +
+                    `• 📝 <strong>Mua bán - Cổ tức:</strong> ${today.muaban.length} thông báo` +
+                    `<br><br><a href="#" onclick="document.getElementById('cat-btn-spotlight')?.click();return false;" class="msg-action-btn">Xem trang Spotlight ➔</a>`;
+            }
+        } catch (e) {
+            response = `🔦 Không tải được dữ liệu Spotlight lúc này, thử lại sau nhé.`;
+        }
     }
     else if (q === 'summary' || q.includes('tóm tắt') || q.includes('sức khỏe') || q.includes('tổng quan')) {
         const hotTotal = hotAdvisoryData.length || 1;
@@ -3309,11 +3466,11 @@ function processAIQuery(query) {
             `• Vui lòng chọn 1 trong 20 đề xuất phân tích chuyên sâu hoặc gõ tên mã cổ phiếu (VD: HPG, VCB, VCI) để nhận câu trả lời!`;
     }
 
-    // ALWAYS APPEND THE CHIP FOR ALL 20 SUGGESTIONS AT THE END OF EVERY ANSWER!
+    // ALWAYS APPEND THE CHIP FOR ALL 30 SUGGESTIONS AT THE END OF EVERY ANSWER!
     const suggestMoreHTML = `
         <div class="gemini-post-response-actions">
             <button class="gemini-view-all-chip" onclick="openAllSuggestionsView()">
-                <span>≡</span> <strong>Xem tất cả đề xuất (20)</strong>
+                <span>≡</span> <strong>Xem tất cả đề xuất (30)</strong>
             </button>
         </div>
     `;
